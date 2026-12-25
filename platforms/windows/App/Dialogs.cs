@@ -68,3 +68,22 @@ internal sealed class CalendarWindow : Dialog
         Content = new StackPanel { Margin = new(44, 0, 44, 0), VerticalAlignment = VerticalAlignment.Center, Children = { Say("Calendar", 32, bold: true), text, box, result, save } };
     }
 }
+
+/// <summary>Connects Discord once. Discord opens its local interface only to an application's own people, so the user makes one; it stays private.</summary>
+internal sealed class DiscordWindow : Dialog
+{
+    public DiscordWindow(Discord discord) : base("Redeck", 720, 640)
+    {
+        static TextBox Field(string text) => new() { Text = text, FontSize = 16, Height = 44, VerticalContentAlignment = VerticalAlignment.Center, Padding = new(14, 0, 14, 0), Background = Card, Foreground = Brushes.White, CaretBrush = Brushes.White, BorderThickness = new(0), Margin = new(0, 5, 0, 12) };
+        var id = Field(discord.App); var key = new PasswordBox { FontSize = 16, Height = 44, VerticalContentAlignment = VerticalAlignment.Center, Padding = new(14, 0, 14, 0), Background = Card, Foreground = Brushes.White, CaretBrush = Brushes.White, BorderThickness = new(0), Margin = new(0, 5, 0, 0) };
+        var result = Say(discord.Ready ? "Discord is connected." : "", 15, discord.Ready ? Good : Warm); result.Margin = new(0, 12, 0, 10); result.MinHeight = 24; Button save = null!;
+        save = Pill("Connect", async () =>
+        {
+            save.IsEnabled = false; result.Foreground = Soft; result.Text = "Look at Discord and choose Authorize…"; var bad = await discord.Use(id.Text, key.Password); save.IsEnabled = true;
+            result.Foreground = bad is null ? Good : Warm; result.Text = bad ?? "Discord is connected. Join a voice channel and look at your phone."; if (bad is null) key.Clear();
+        });
+        var page = Pill("Open Discord’s page", () => Shell.Open("https://discord.com/developers/applications")); page.Background = Card; page.Foreground = Brushes.White; page.MinWidth = 210; page.Margin = new(12, 0, 0, 0);
+        var steps = Say($"1.  Open Discord’s page and choose New Application. Any name works, for example My Redeck.\n2.  Open OAuth2 there. Under Redirects add  {Discord.Redirect}  and save.\n3.  Copy the Client ID and the Client Secret from that page to here.", 16, Soft); steps.Margin = new(0, 10, 0, 20); steps.LineHeight = 25;
+        Content = new StackPanel { Margin = new(44, 0, 44, 0), VerticalAlignment = VerticalAlignment.Center, Children = { Say("Discord calls", 32, bold: true), steps, Say("Client ID", 14, Soft), id, Say("Client Secret. It stays on this computer, encrypted.", 14, Soft), key, result, new StackPanel { Orientation = Orientation.Horizontal, Children = { save, page } } } };
+    }
+}

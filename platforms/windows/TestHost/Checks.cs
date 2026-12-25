@@ -13,7 +13,7 @@ static class Checks
     public static async Task<int> Run()
     {
         var dir = Directory.CreateTempSubdirectory("redeck-check-").FullName;
-        try { Links(); Calendar(); Sessions(Path.Combine(dir, "home")); Usage(Path.Combine(dir, "home"), Path.Combine(dir, "u")); await Timer(); await HookTrip(Path.Combine(dir, "h")); } finally { Directory.Delete(dir, true); }
+        try { Links(); Calendar(); Sessions(Path.Combine(dir, "home")); Usage(Path.Combine(dir, "home"), Path.Combine(dir, "u")); await Timer(); await HookTrip(Path.Combine(dir, "h")); await Call(Path.Combine(dir, "d")); } finally { Directory.Delete(dir, true); }
         Console.WriteLine(bad == 0 ? "All good" : $"{bad} failed"); return bad;
     }
 
@@ -66,6 +66,53 @@ static class Checks
         var rang = 0; var t = new FocusTimer(() => rang++);
         Is(t.Act("pause", null).Json.Text("error"), "not-now", "nothing to pause"); Is(t.Act("start", 0).Json.Text("error"), "bad-length", "a bad length");
         t.Act("start", 1); Is(t.Snapshot().Text("state"), "running", "it runs"); Is(t.Act("start", 1).Json.Text("error"), "busy", "one at a time"); t.Act("pause", null); await Task.Delay(50); Is(t.Snapshot().Text("state"), "paused", "it waits"); t.Act("stop", null); Is(t.Snapshot(), null, "it stops"); Is(rang, 0, "no sound");
+    }
+
+    /// <summary>A made-up Discord on a local connection: a call on a server with two voice channels and a text channel.</summary>
+    private static async Task Call(string data)
+    {
+        var port = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); port.Start(); bool mute = false, deaf = false; string? at = "11"; var asked = ""; var visits = 0;
+        async Task Serve(System.Net.Sockets.TcpClient c)
+        {
+            using var s = c.GetStream();
+            async Task Send(int kind, JsonNode j) { var t = Encoding.UTF8.GetBytes(j.ToJsonString()); await s.WriteAsync((byte[])[.. BitConverter.GetBytes(kind), .. BitConverter.GetBytes(t.Length), .. t]); }
+            try
+            {
+                while (true)
+                {
+                    var h = new byte[8]; await s.ReadExactlyAsync(h); var b = new byte[BitConverter.ToInt32(h, 4)]; await s.ReadExactlyAsync(b); var j = JsonRead.Parse(b); var kind = BitConverter.ToInt32(h, 0);
+                    if (kind == 0) { visits++; await Send(1, new JsonObject { ["cmd"] = "DISPATCH", ["evt"] = "READY", ["data"] = new JsonObject() }); continue; }
+                    if (kind == 4) { asked += " pong"; continue; }
+                    var a = j.At("args"); JsonNode? d = new JsonObject(); string? error = null;
+                    switch (j.Text("cmd"))
+                    {
+                        case "AUTHORIZE": d = new JsonObject { ["code"] = "c0de" }; await Send(3, new JsonObject()); break;
+                        case "AUTHENTICATE": if (a.Text("access_token") != "good") error = "Invalid token"; break;
+                        case "GET_SELECTED_VOICE_CHANNEL": d = at is null ? null : new JsonObject { ["id"] = at, ["name"] = at == "11" ? "Lounge" : "Games", ["guild_id"] = "1" }; await Send(1, new JsonObject { ["evt"] = "SOMETHING", ["nonce"] = null }); break;
+                        case "GET_VOICE_SETTINGS": d = new JsonObject { ["mute"] = mute, ["deaf"] = deaf }; break;
+                        case "SET_VOICE_SETTINGS": if (a.At("mute") is not null) mute = a.Yes("mute"); if (a.At("deaf") is not null) deaf = a.Yes("deaf"); break;
+                        case "GET_CHANNELS": d = new JsonObject { ["channels"] = new JsonArray(new JsonObject { ["id"] = "10", ["name"] = "general", ["type"] = 0 }, new JsonObject { ["id"] = "11", ["name"] = "Lounge", ["type"] = 2 }, new JsonObject { ["id"] = "12", ["name"] = "Games", ["type"] = 2 }) }; break;
+                        case "SELECT_VOICE_CHANNEL": if (a.Yes("force")) at = a.At("channel_id") is null ? null : a.Text("channel_id"); break;
+                    }
+                    await Send(1, new JsonObject { ["cmd"] = j.Text("cmd"), ["nonce"] = j.Text("nonce"), ["evt"] = error is null ? null : "ERROR", ["data"] = error is null ? d : new JsonObject { ["code"] = 4009, ["message"] = error } });
+                }
+            }
+            catch (IOException) { }
+        }
+        _ = Task.Run(async () => { while (true) _ = Serve(await port.AcceptTcpClientAsync()); });
+        var there = true; string token = "good"; var forms = new List<string>();
+        async Task<Stream?> Open() { if (!there) return null; var c = new System.Net.Sockets.TcpClient(); await c.ConnectAsync(System.Net.IPAddress.Loopback, ((System.Net.IPEndPoint)port.LocalEndpoint).Port); return c.GetStream(); }
+        Task<JsonNode?> Token(Dictionary<string, string> f) { forms.Add(f["grant_type"]); return Task.FromResult<JsonNode?>(new JsonObject { ["access_token"] = token, ["refresh_token"] = "r", ["expires_in"] = 604800 }); }
+        var store = new Store(data); var x = new Discord(store, Open, Token); const string id = "1234567890123456789", key = "abcdefghijklmnopqrstuvwxyz";
+        Is(x.Ready, false, "Discord is not connected at first"); Is(await x.Use("abc", key) is null, false, "a wrong Client ID is noticed");
+        there = false; Is(await x.Use(id, key), "Discord is not open on this computer.", "Discord is closed"); there = true;
+        Is(await x.Use(id, key), null, "it connects"); await x.Look(); Is(x.Now.Text("channel"), "Lounge", "the call is seen"); Is(asked, " pong", "a ping is answered"); Is(x.Now.Yes("mic"), true, "the microphone is on");
+        var began = x.Now.Number("since"); Is((await x.Press("mic")).At("meeting").Yes("mic"), false, "mute"); Is(mute, true, "really muted"); await x.Press("deaf"); Is(deaf, true, "deafen");
+        await x.Press("mic"); Is((mute, deaf), (false, false), "the microphone also ends deafened");
+        Is((await x.Channels()).List("channels").Count(), 2, "voice channels only"); Is((await x.Move("10")).Text("error"), "no-channel", "a text channel is refused"); Is((await x.Move("12")).At("meeting").Text("channel"), "Games", "moves"); Is(x.Now.Number("since"), began, "still the same call");
+        Is((await x.Press("leave")).Yes("ok"), true, "leaves"); Is(x.Now, null, "the panel goes away"); at = "11";
+        var again = new Discord(store, Open, Token); await again.Look(); Is(again.Now.Text("channel"), "Lounge", "remembered after a restart"); Is(forms.Count, 1, "without asking for a new token");
+        Is(Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(data, "discord.bin"))).Contains("good"), true, "kept in the secret file"); port.Stop();
     }
 
     private static async Task HookTrip(string data)

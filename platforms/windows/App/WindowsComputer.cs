@@ -9,6 +9,7 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
     private static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private readonly Apps apps = new(); private readonly Desktop desktop = new(); private readonly Teams teams = new(); private readonly Agenda agenda = new(); private readonly ClaudeCode claude = new(Home); private readonly Usage usage = new(Home, store); private readonly FocusTimer timer = new(ring);
     private Sound? sound; private Music? music; private CalendarSource? calendar;
+    public Discord Discord { get; } = DiscordLink.Make(store);
     private Sound Mixer => sound ??= new(apps);
     public CalendarSource Calendar => calendar ??= new(store, agenda);
     public string Name => Environment.MachineName;
@@ -20,6 +21,7 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
         music = new(apps); _ = music.Start();
         Every(3, () => { if (claude.Installed) claude.Watch(); return Task.CompletedTask; });
         Every(1, () => { teams.Look(); return Task.CompletedTask; });
+        Every(1, Discord.Look);
         Every(60, Calendar.Refresh);
         Every(120, () => { apps.All(); return Task.CompletedTask; });
     }
@@ -33,7 +35,7 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
         var f = new JsonObject(); void On(string n, bool there = true, string? setup = null) { if (there) f[n] = setup is null ? new JsonObject { ["state"] = "on" } : new JsonObject { ["state"] = "setup", ["reason"] = setup }; }
         foreach (var n in new[] { "apps", "dark", "awake", "display", "windows", "screenshot", "timer", "status" }) On(n);
         var hears = Sound.Volume() is not null; foreach (var n in new[] { "volume", "outputs", "mixer" }) On(n, hears);   // a computer without any speaker
-        On("music", music?.Problem is null); On("micmute", Sound.MicMuted() is not null); On("brightness", screen.Brightness is not null); On("meeting", apps.All().Values.Any(v => v.StartsWith("Microsoft Teams")));
+        On("music", music?.Problem is null); On("micmute", Sound.MicMuted() is not null); On("brightness", screen.Brightness is not null); On("meeting", Discord.Ready || apps.All().Values.Any(v => v.StartsWith("Microsoft Teams")));
         On("calendar", true, Calendar.Working ? null : Calendar.Problem ?? "Set up a calendar on the computer"); On("sessions", claude.Installed); On("usage", claude.Installed); On("approvals", claude.Installed);
         return f;
     }
@@ -47,7 +49,7 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
             ["now"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["zone"] = DateTimeOffset.Now.Offset.TotalMinutes, ["asleep"] = screen.Asleep, ["timer"] = timer.Snapshot(), ["name"] = Name, ["dark"] = Screen.Dark, ["music"] = music?.Now() ?? [],
             ["controls"] = c, ["batteries"] = Desktop.Batteries(), ["calendar"] = Calendar.Working ? agenda.Snapshot() : new JsonObject { ["status"] = "setup", ["events"] = new JsonArray() }
         };
-        if (teams.Now is { } t) s["meeting"] = t; else if (teams.Ready is { } r) s["teamsReady"] = r;
+        if (teams.Now is { } t) s["meeting"] = t; else if (Discord.Now is { } d) s["meeting"] = d; else if (teams.Ready is { } r) s["teamsReady"] = r;
         return s;
     }
 
@@ -65,6 +67,9 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
         "POST /outputs" => b.Text("section") == "" ? Sound.SetOutput(b.Text("device")) : Reply.No("gone"),
         "POST /control" => Control(b.Text("cmd"), b.Number("value")),
         "POST /join" => agenda.Link(b.Text("key")) is { } l ? new Reply(new JsonObject { ["ok"] = l.Service == "Teams" ? await Task.Run(() => teams.Open(l.Url), cancel) : Shell.Open(l.Url), ["service"] = l.Service }) : null,
+        "POST /meeting" when b.Text("press") != "join" && teams.Now is null && Discord.Now is not null => await Discord.Press(b.Text("press")),
+        "GET /channels" => await Discord.Channels(),
+        "POST /channels" => await Discord.Move(b.Text("id")),
         "POST /meeting" => await Task.Run(() => b.Text("press") == "join" ? teams.Enter() : teams.Press(b.Text("press")), cancel),
         "GET /sessions" => claude.Snapshot(),
         "POST /session" => await Task.Run(() => Session(b), cancel),

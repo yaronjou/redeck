@@ -1043,3 +1043,9 @@
 .pcs-b { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; } .pcs-b span { margin: 6px 5px 0; padding: 0 22px; height: 46px; line-height: 46px; border-radius: 23px; background: rgba(255,255,255,.16); font-weight: 600; } .pcs-b .pcs-ok { background: #fff; color: #08090c; } .pcs-b span.down { opacity: .7; }
 .pd .zzz .zz-o { position: absolute; right: calc(var(--pad) + 60px); bottom: 26px; height: 44px; padding: 0 18px; display: flex; align-items: center; gap: 9px; border-radius: 22px; background: rgba(255,255,255,.13); color: rgba(255,255,255,.8); font-size: 15px; font-weight: 600; }
 .pd .zzz .zz-o svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pd-phone.fx.jiggle .pstat { visibility: hidden; }
+.pd-phone .aplus { width: 44px; height: 44px; margin-top: -22px; border-radius: 22px; font-size: 30px; line-height: 41px; } .pd-phone .adone { height: 44px; margin-top: -22px; border-radius: 22px; padding: 0 20px; font-size: 16px; line-height: 44px; }
+.pd-phone .tmn { max-width: 300px; margin-left: 10px; font-size: 15px; color: var(--label2); }
+.pd-phone .tms.list .tmb { display: none; }
+.pd-phone .tml { height: 176px; overflow-y: scroll; -webkit-overflow-scrolling: touch; } .pd-phone .tml .empty { padding: 20px 8px; }
+.pd-phone .tmv { display: flex; align-items: center; justify-content: space-between; height: 50px; margin-bottom: 6px; padding: 0 18px; border-radius: 17px; background: var(--card); font-size: 16px; font-weight: 600; } .pd-phone .tmv small { flex: none; margin-left: 12px; font-size: 13px; font-weight: 400; } .pd-phone .tmv.on { background: var(--on); color: var(--on-label); } .pd-phone .tmv.wait { opacity: .5; }

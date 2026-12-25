@@ -13,7 +13,7 @@ const show = () => console.log(`Add a phone: ${host.link(lan && ip ? ip : 'local
 
 const s = host.computer.state, scenes = {
   approval: () => host.computer.ask({ project: 'demo / shop', tool: 'Bash', note: 'Run the tests', detail: 'npm test -- --run checkout' }),
-  meeting: () => host.computer.meeting('join'), timer: () => host.computer.timer({ do: 'start', minutes: 25 }),
+  discord: () => host.computer.discord(), meeting: () => host.computer.meeting('join'), timer: () => host.computer.timer({ do: 'start', minutes: 25 }),
   locked: () => { s.locked = !s.locked; }, asleep: () => { s.asleep = !s.asleep; },
 };
 if (arg('scene')) scenes[arg('scene')]();

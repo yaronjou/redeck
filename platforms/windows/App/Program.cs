@@ -18,7 +18,7 @@ internal sealed class WindowsStore(string folder) : Store(folder)
 internal static class Program
 {
     private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Redeck");
-    private static Forms.NotifyIcon tray = null!; private static Server server = null!; private static WindowsComputer computer = null!; private static AddPhone? add; private static CalendarWindow? calendar;
+    private static Forms.NotifyIcon tray = null!; private static Server server = null!; private static WindowsComputer computer = null!; private static AddPhone? add; private static CalendarWindow? calendar; private static DiscordWindow? discord;
 
     [STAThread]
     private static int Main(string[] args)
@@ -54,6 +54,7 @@ internal static class Program
         var phones = new Forms.ToolStripMenuItem("Phones") { Enabled = server.Phones.All.Length > 0 };
         foreach (var p in server.Phones.All) { var i = new Forms.ToolStripMenuItem($"{p.Name}, added {DateTimeOffset.FromUnixTimeMilliseconds(p.Since).LocalDateTime:d MMMM}"); i.DropDownItems.Add("Remove", null, (_, _) => server.Phones.Remove(p.Id)); phones.DropDownItems.Add(i); }
         m.Add(phones); m.Add("Calendar…", null, (_, _) => { calendar ??= new(computer.Calendar); calendar.Closed += (_, _) => calendar = null; calendar.Show(); calendar.Activate(); });
+        m.Add("Discord…", null, (_, _) => { discord ??= new(computer.Discord); discord.Closed += (_, _) => discord = null; discord.Show(); discord.Activate(); });
         m.Add("Copy Claude Code Hook", null, (_, _) => { Clipboard.SetText(HookText()); tray.ShowBalloonTip(6000, "Copied", "Add it to the hooks in .claude\\settings.json in your user folder. Then permission requests also show on your phone.", Forms.ToolTipIcon.Info); });
         m.Add(new Forms.ToolStripMenuItem("Open at Login", null, (_, _) => AtLogin = !AtLogin) { Checked = AtLogin });
         m.Add(new Forms.ToolStripSeparator()); m.Add("Quit Redeck", null, async (_, _) => { await server.DisposeAsync(); Application.Current.Shutdown(); });

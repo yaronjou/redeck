@@ -24,7 +24,7 @@ internal sealed class Apps
             ((Native.IShellItem)folder).BindToHandler(0, new("94f60519-2850-4924-aa5a-d15e84868039"), typeof(Native.IEnumShellItems).GUID, out var list);
             while (((Native.IEnumShellItems)list).Next(1, out var item, out var got) == 0 && got == 1 && item is not null)
             {
-                item.GetDisplayName(0, out var name); item.GetDisplayName(0x80018001, out var id);
+                string name, id; try { item.GetDisplayName(0, out name); item.GetDisplayName(0x80018001, out id); } catch (Exception e) when (e is COMException or ArgumentException or IOException) { continue; }   // one odd entry must not hide the others
                 if (id.StartsWith("http", StringComparison.OrdinalIgnoreCase) || name.Contains("uninstall", StringComparison.OrdinalIgnoreCase)) continue;
                 found.TryAdd(id, name);
             }

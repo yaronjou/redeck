@@ -123,6 +123,8 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
       case 'POST /control': { const r = pc.control(b.cmd, b.value); return r ? ok(r) : fail(res, 400, 'bad-request', 'Check "value"'); }
       case 'POST /join': return ok(pc.join(b.key));
       case 'POST /meeting': return ok(pc.meeting(b.press));
+      case 'GET /channels': return ok(pc.channels());
+      case 'POST /channels': return ok(pc.move(b.id));
       case 'GET /sessions': return ok(pc.sessions());
       case 'POST /session': return ok(pc.session(b));
       case 'POST /approval': return ok(pc.approve(b.id, b.ok));

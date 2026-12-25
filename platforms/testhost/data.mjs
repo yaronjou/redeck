@@ -31,6 +31,7 @@ const layout = () => ({
   ] } },
 });
 
+const VOICE = ['Lounge', 'Game Night', 'Study Room', 'Music', 'Away'].map((name, i) => ({ id: String(100 + i), name }));
 const all = Object.fromEntries(['apps', 'music', 'volume', 'outputs', 'mixer', 'micmute', 'brightness', 'dark', 'awake', 'display', 'focus', 'windows', 'screenshot', 'calendar', 'meeting', 'sessions', 'approvals', 'usage', 'timer', 'notifications', 'status'].map(f => [f, { state: 'on' }]));
 const PROFILES = {
   mac: { name: 'Studio', os: 'macos', features: { ...all, timer: { state: 'on', systemClock: true } } },
@@ -115,6 +116,9 @@ export function computer(profile = 'mac') {
       return { ok: true };
     },
     join(key) { const e = events().find(x => x.key === key && x.join); return e ? { ok: true, service: e.join } : null; },
+    discord() { S.meeting = { app: 'Discord', since: Date.now(), mic: true, deaf: false, channel: 'Lounge', has: ['channel', 'deaf', 'leave', 'mic'] }; },
+    channels() { return { ok: true, now: S.meeting?.app ? VOICE.find(c => c.name === S.meeting.channel)?.id : null, channels: S.meeting?.app ? VOICE : [] }; },
+    move(id) { const c = VOICE.find(c => c.id === id); if (!c || !S.meeting?.app) return { ok: false, error: 'no-channel' }; S.meeting.channel = c.name; return { ok: true, meeting: S.meeting }; },
     meeting(press) {
       if (press === 'join') { S.meeting = { since: Date.now(), mic: false, camera: false, hand: false, share: false, has: ['camera', 'hand', 'leave', 'mic', 'share'] }; return { ok: true, meeting: S.meeting }; }
       if (!S.meeting) return { ok: false, error: 'no-meeting' };

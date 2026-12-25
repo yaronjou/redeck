@@ -165,6 +165,8 @@
     house: '<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19h4.5v-5h3v5H18V9.5"/>',
     briefcase: '<rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12h17"/>',
     headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+    deaf: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M4 4l16 16"/>',
+    channel: '<path d="M4 8h13M13.5 4.500L17 8l-3.500 3.500M20 16H7M10.500 12.500L7 16l3.500 3.500"/>',
     bubble: '<path d="M12 4.5c4.7 0 8 3 8 6.8s-3.3 6.8-8 6.8c-1 0-2-.1-2.9-.4L5 19.5l1.2-3.4C4.8 14.9 4 13.2 4 11.3 4 7.5 7.3 4.5 12 4.5z"/>',
     desktop: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>',
     inhdmi1: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><text x="12" y="13.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif" fill="currentColor" stroke="none">H1</text>',
@@ -1633,7 +1635,7 @@
     else if (c.waiting) { h = mark2('wait') + c.waiting + (c.waiting > 1 ? ' need you' : ' needs you'); run = go('claudecode'); }
     else if (c.ask) { h = mark2('ask') + c.ask + (c.ask > 1 ? ' questions' : ' question'); run = go('claudecode');
       if (c.ask === 1) { var one = find(ccNow.data.sessions, function (x) { return ccKind(x) === 'ask'; }); if (one.question.ask) run = function () { self.question(one); }; } }
-    else if (this.tm && !this.tmEl) { h = '<span class="mk' + (this.tm.mic === false ? ' warn' : '') + '">' + icon(G[this.tm.mic === false ? 'micoff' : 'mic']) + '</span>In a meeting'; run = function () { self.tmAway = null; self.meeting(self.tm); self.status(); }; }
+    else if (this.tm && !this.tmEl) { h = '<span class="mk' + (this.tm.mic === false ? ' warn' : '') + '">' + icon(G[this.tm.mic === false ? 'micoff' : 'mic']) + '</span>' + (this.tm.app ? 'In a call' : 'In a meeting'); run = function () { self.tmAway = null; self.meeting(self.tm); self.status(); }; }
     else if (this.soon && !this.soon.door && !this.jnEl && !this.tm) { var sm = Math.ceil((this.soon.start - Date.now() - macTime.skew) / 6e4); h = '<span class="mk">' + icon(G.calendar) + '</span>' + (sm > 0 ? 'Meeting in ' + sm + ' min' : 'Meeting started'); run = function () { self.jnLater[self.soon.key] = 'open'; self.upcoming(PD.data); }; }
     else if (low) h = '<span class="mk warn">' + icon(MARK.warn) + '</span>' + esc(low.kind === 'phone' ? 'iPhone' : low.name || low.kind) + ' ' + low.level + '%';
     else if (fresh) { h = mark2('done') + '<span class="ell">' + esc(fresh.name) + '</span>'; run = function () { openSession(fresh, function () { self.status(); }); }; }
@@ -2111,7 +2113,11 @@
   };
 
   Deck.prototype.render = function () {
+    var gal = this.galEl, gb = gal && q(gal, '.gb'), at = gb ? gb.scrollTop : 0;
+    if (this.menuEl) this.closeMenu();   // it points at an item that is drawn anew
     this.draw();
+    if (gal) { this.root.appendChild(gal); gb.scrollTop = at; }   // the Add list stays open when the keyboard comes or goes
+    if (this.waEl) { this.root.appendChild(this.waScrim); this.root.appendChild(this.waEl); }
     if (this.talkEl) { this.root.appendChild(this.talkScrim); this.root.appendChild(this.talkEl); }   // drawing empties the page: keep an open sheet
   };
   Deck.prototype.draw = function () {
@@ -2805,17 +2811,19 @@
         });
       }
       if (tab === 'apps') {
-        var f = (filter || '').toLowerCase(), n = 0;
+        var f = (filter || '').toLowerCase(), n = 0, lazy = 'loading' in HTMLImageElement.prototype;
         if (!f || 'claude'.indexOf(f) >= 0) html.push('<div class="ga row" data-add="c:"><span class="gi" style="background:#d97757;color:#fff">' + icon(G.waveform) + '</span><span>Talk to Claude</span></div>');
         each(PD.launcher.all, function (a) {
           if (f && a.name.toLowerCase().indexOf(f) < 0) return;
-          if (n++ > 60) return;
-          html.push('<div class="ga row" data-add="p:' + esc(a.path) + '"><img src="' + esc(PD.iconUrl(a.path)) + '"><span>' + esc(a.name) + '</span></div>');
+          if (n++ > 60 && !lazy) return;   // an old phone can't hold hundreds of icons: it has the search
+          html.push('<div class="ga row" data-add="p:' + esc(a.path) + '"><img loading="lazy" src="' + esc(PD.iconUrl(a.path)) + '"><span>' + esc(a.name) + '</span></div>');
         });
+        if (f && !n) html.push('<div class="empty" style="padding:20px">No app with this name. A new app shows up here after a minute or two.</div>');
       }
       body.innerHTML = html.join('');
     }
     fill('');
+    if (tab === 'apps') { var had = JSON.stringify(PD.launcher.all); PD.loadLauncher(function (ok) { if (ok && self.galEl === gal && JSON.stringify(PD.launcher.all) !== had) fill((q(gal, '.gf') || {}).value); }); }   // apps installed since the deck was opened
     var f = q(gal, '.gf'); if (f) f.addEventListener('input', function () { fill(f.value); });
     // tap (not scroll) on an entry adds it
     var bx = 0, by = 0, bm = false;
@@ -2824,7 +2832,11 @@
     body.addEventListener('touchend', function (e) { if (!bm) { var t = closest(e.target, 'data-add', body); if (t) { e.preventDefault(); self.addFromGallery(t.getAttribute('data-add')); } } });
     body.addEventListener('click', function (e) { var t = closest(e.target, 'data-add', body); if (t) self.addFromGallery(t.getAttribute('data-add')); });
   };
-  Deck.prototype.closeGallery = function () { if (this.galEl) this.root.removeChild(this.galEl); this.galEl = null; this.galPick = false; };
+  Deck.prototype.closeGallery = function () {
+    var g = this.galEl, a = document.activeElement; this.galEl = null;
+    if (g && a && g.contains(a)) a.blur();   // puts the keyboard away before its field goes
+    if (g && g.parentNode) g.parentNode.removeChild(g);
+    this.galPick = false; };
   Deck.prototype.addFromGallery = function (code) {
     var kind = code.slice(0, 1), rest = code.slice(2), item, self = this;
     if (this.galPick && kind === 'j') {
@@ -2837,11 +2849,18 @@
     else if (kind === 'c') item = { t: 'claude' };
     else if (kind === 'j') { var pj = find(PD.projects || [], function (x) { return x.path === rest; }); item = { t: 'project', path: rest, name: pj ? pj.name : rest.split('/').pop() }; }
     else { var a = PD.appByPath(rest); item = { t: 'app', path: rest, name: a ? a.name : '' }; }
-    var g = this.geo, page = this.device().pages[this.page];
-    if (!PD.addItem(page.items, item, g.cols, g.rows)) { this.toast('No room on this page: remove something first'); return; }
+    // This page, else the next one with room, else a new page: adding always works.
+    var g = this.geo, pages = this.device().pages, n = pages.length, to = -1, i;
+    for (i = 0; i < n && to < 0; i++) if (PD.addItem(pages[(this.page + i) % n].items, item, g.cols, g.rows)) to = (this.page + i) % n;
+    if (to < 0) {
+      var fresh = { id: PD.uid(), name: 'Page ' + (n + 1), icon: 'sparkles', shortcut: '', items: [] };
+      if (!PD.addItem(fresh.items, item, g.cols, g.rows)) { this.toast('This is too large for this screen'); return; }
+      to = pages.push(fresh) - 1;
+    }
+    var full = to !== this.page; this.page = to;
     this.closeGallery();
-    this.toast('Added to ' + page.name);
     this.commit();
+    this.toast(full ? 'That page was full: added to ' + pages[to].name : 'Added to ' + pages[to].name);
   };
 
   // ---------------------------------------------------------------- data
@@ -3243,17 +3262,43 @@
     var isNew = !this.tm; this.tm = t;
     if (isNew) { this.touched = Date.now(); if (this.restMode) this.rest(null); this.status(); }
     if (this.tmAway === t.since) return;
+    var kindOf = (t.app || '') + (t.app ? (t.has || []).join() : '');
+    if (e && e.kindOf !== kindOf) { if (e.parentNode) e.parentNode.removeChild(e); e = this.tmEl = null; }   // another program's call
     function close() { var x = self.tmEl; self.tmEl = null; if (!x) return; x.className += ' bye'; setTimeout(function () { if (x.parentNode) x.parentNode.removeChild(x); }, 260); }
     if (!e) {
-      e = this.tmEl = el('div', 'tms', '<div class="tmh"><b>Teams meeting</b><span class="num tmt"></span><i class="tmc press" aria-label="Put away">' + icon(G.chevdown || '<path d="M5 9l7 7 7-7"/>') + '</i></div><div class="tmb"></div>');
+      e = this.tmEl = el('div', 'tms', '<div class="tmh"><b>' + (t.app ? esc(t.app) + ' call' : 'Teams meeting') + '</b><span class="tmn ell"></span><span class="num tmt"></span><i class="tmc press" aria-label="Put away">' + icon(G.chevdown || '<path d="M5 9l7 7 7-7"/>') + '</i></div><div class="tmb"></div>');
       each(['touchstart', 'touchmove', 'touchend', 'mousedown'], function (n) { e.addEventListener(n, function (x) { x.stopPropagation(); self.touched = Date.now(); }); });
-      each([['mic', 'Mic'], ['camera', 'Camera'], ['hand', 'Hand'], ['share', 'Sharing'], ['leave', 'Leave']], function (b) {
+      e.kindOf = kindOf;
+      each([['mic', 'Mic'], ['deaf', 'Sound'], ['camera', 'Camera'], ['hand', 'Hand'], ['share', 'Sharing'], ['channel', 'Channel'], ['leave', 'Leave']], function (b) {
+        if (t.app ? (t.has || []).indexOf(b[0]) < 0 : b[0] === 'deaf' || b[0] === 'channel') return;
         var n = el('div', 'tmk press k-' + b[0], '<span class="tmi"></span><b>' + b[1] + '</b><small></small>'); n.setAttribute('data-k', b[0]); lively(n);
         tap(n, function () { press(b[0], n); }); q(e, '.tmb').appendChild(n);
       });
       tap(q(e, '.tmc'), function () { self.tmAway = self.tm && self.tm.since; close(); self.status(); });
     }
+    function channels() {   // the voice channels of the server this call is on
+      var l = q(e, '.tml'); if (l) { l.parentNode.removeChild(l); e.className = e.className.replace(' list', ''); return; }
+      l = el('div', 'tml', '<div class="empty">Loading…</div>'); e.appendChild(l); e.className += ' list';
+      api.json('/channels', '', function (j) {
+        if (!l.parentNode) return;
+        l.innerHTML = j && j.ok && j.channels.length ? '' : '<div class="empty">No other channels</div>';
+        each((j && j.ok && j.channels) || [], function (c) {
+          var r = el('div', 'tmv' + (c.id === j.now ? ' on' : ''), '<span class="ell">' + esc(c.name) + '</span>' + (c.id === j.now ? '<small>You are here</small>' : '')), sy = 0, far = false; l.appendChild(r);
+          r.addEventListener('touchstart', function (x) { sy = x.touches[0].clientY; far = false; }); r.addEventListener('touchmove', function (x) { if (Math.abs(x.touches[0].clientY - sy) > 8) far = true; });
+          function go() {
+            if (far) return; if (c.id === j.now) { channels(); return; }
+            r.className += ' wait'; api.post('/channels', { id: c.id }, function (s, x) {
+              var a = {}; try { a = JSON.parse(x); } catch (z) {}
+              if (!a.ok) { r.className = 'tmv'; deckToast('Could not move there'); return; }
+              if (a.teams) { self.tm = a.teams; self.tmAt = Date.now(); } if (self.tmEl === e) { channels(); paint(); }
+            });
+          }
+          r.addEventListener('touchend', function (x) { x.preventDefault(); go(); }); r.addEventListener('click', go);
+        });
+      });
+    }
     function press(k, n) {
+      if (k === 'channel') { channels(); return; }
       if (k === 'share' && !self.tm.share) { deckToast('Start sharing on the Mac'); return; }
       // Leaving can't be undone: the second press within three seconds does it.
       if (k === 'leave' && !(e.sure > Date.now())) { e.sure = Date.now() + 3000; paint(); setTimeout(function () { if (self.tmEl === e) paint(); }, 3100); return; }
@@ -3261,18 +3306,19 @@
       api.post('/teams', { press: k }, function (s, x) {
         var j = {}; try { j = JSON.parse(x); } catch (z) {}
         n.className = n.className.replace(/ wait/g, '');
-        if (!j.ok) deckToast('Teams did not take it'); else if (k === 'leave') { self.tmAway = self.tm && self.tm.since; close(); } else if (j.teams) { self.tm = j.teams; self.tmAt = Date.now(); paint(); }
+        if (!j.ok) deckToast((t.app || 'Teams') + ' did not take it'); else if (k === 'leave') { self.tmAway = self.tm && self.tm.since; close(); } else if (j.teams) { self.tm = j.teams; self.tmAt = Date.now(); paint(); }
       });
     }
     function paint() {
       var t = self.tm || {}, sure = e.sure > Date.now();
       each(e.querySelectorAll('.tmk'), function (n) {
-        var k = n.getAttribute('data-k'), v = t[k], bad = k === 'leave' || (k === 'mic' || k === 'camera') && v === false, on = k === 'hand' && v || k === 'share' && v;
-        var g = k === 'mic' ? (v === false ? 'micoff' : 'mic') : k === 'camera' ? (v === false ? 'camoff' : 'cam') : k === 'hand' ? 'hand' : k === 'share' ? 'unshare' : 'hangup';
+        var k = n.getAttribute('data-k'), v = t[k], bad = k === 'leave' || (k === 'mic' || k === 'camera') && v === false || k === 'deaf' && v, on = k === 'hand' && v || k === 'share' && v;
+        var g = k === 'mic' ? (v === false ? 'micoff' : 'mic') : k === 'camera' ? (v === false ? 'camoff' : 'cam') : k === 'hand' ? 'hand' : k === 'share' ? 'unshare' : k === 'deaf' ? (v ? 'deaf' : 'headphones') : k === 'channel' ? 'channel' : 'hangup';
         var h = icon(G[g] || G.cam), i = q(n, '.tmi'); if (n.gl !== g) { n.gl = g; i.innerHTML = h; }
-        q(n, 'small').textContent = k === 'leave' ? (sure ? 'Press again' : 'Meeting') : k === 'mic' ? (v === undefined ? '' : v ? 'On' : 'Muted') : k === 'camera' ? (v === undefined ? '' : v ? 'On' : 'Off') : k === 'hand' ? (v ? 'Raised' : 'Down') : v ? 'Press to stop' : 'Off';
+        q(n, 'small').textContent = k === 'leave' ? (sure ? 'Press again' : t.app ? 'Call' : 'Meeting') : k === 'deaf' ? (v ? 'Deafened' : 'On') : k === 'channel' ? 'Move' : k === 'mic' ? (v === undefined ? '' : v ? 'On' : 'Muted') : k === 'camera' ? (v === undefined ? '' : v ? 'On' : 'Off') : k === 'hand' ? (v ? 'Raised' : 'Down') : v ? 'Press to stop' : 'Off';
         n.className = 'tmk press lively k-' + k + (bad ? ' bad' : '') + (on ? ' on' : '') + (k === 'share' && !v ? ' idle' : '') + (k === 'leave' && sure ? ' sure' : '') + (/ wait/.test(n.className) ? ' wait' : '');
       });
+      q(e, '.tmn').textContent = t.channel || '';
       q(e, '.tmt').textContent = t.since ? mmss((Date.now() + macTime.skew - t.since) / 1000) : '';
     }
     this.tmPaint = paint;
@@ -3516,12 +3562,24 @@
     PD.other = { name: 'Windows', icon: PD.WINLOGO, run: open };
   };
 
+  // The phone's screen stays on while the deck shows. The browser drops this whenever the page is hidden, and may refuse it before the
+  // first touch, so it is asked for again. Without it (an old phone, or a page without encryption) Auto-Lock decides.
+  PD.stayOn = function () {
+    var lock = null, asking = false;
+    function ask() {
+      if (!navigator.wakeLock || document.hidden || asking || (lock && !lock.released)) return;
+      asking = true; navigator.wakeLock.request('screen').then(function (l) { asking = false; lock = l; l.addEventListener('release', function () { setTimeout(ask, 500); }); }, function () { asking = false; });
+    }
+    each(['touchend', 'click'], function (t) { document.addEventListener(t, ask, true); }); document.addEventListener('visibilitychange', ask);
+    setInterval(ask, 15000); ask();
+  };
+
   PD.boot = function (host) {
     var m = /k=([a-z0-9]+)/.exec(location.hash);
     api.token = m ? m[1] : store('token');
     if (m) store('token', api.token);
     var kind = PD.detect(), p = PROFILES[kind], deck = PD.current = new Deck(host, kind, {});
-    PD.reportErrors(kind);
+    PD.reportErrors(kind); PD.stayOn();
     if (kind === 'phone' && root.devicePixelRatio > 2) PD.iconPx = 246;
     each(['touchstart', 'mousedown'], function (t) { document.addEventListener(t, function () { deck.touched = Date.now(); deck.dim(false); }, true); });
     var saved = parseInt(store('page-' + kind) || '0', 10);

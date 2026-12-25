@@ -122,6 +122,8 @@
     'POST /control': ['POST', '/control', function (p) { return num(p, 'value'); }, same],
     'POST /join': ['POST', '/join', same, same],
     'POST /teams': ['POST', '/meeting', same, function (j) { j.teams = j.meeting; return j; }],
+    'GET /channels': ['GET', '/channels', null, same],
+    'POST /channels': ['POST', '/channels', same, function (j) { j.teams = j.meeting; return j; }],
     'GET /claudecode': ['GET', '/sessions', null, same],
     'POST /session': ['POST', '/session', function (p) { return num(num(p, 'pid'), 'pick'); }, same],
     'POST /approval/answer': ['POST', '/approval', function (p) { return { id: p.id, ok: p.ok === '1' || p.ok === 1 }; }, same],
@@ -158,9 +160,4 @@
     var was = JSON.stringify(Client.info.features);
     send('GET', '/info', null, function (s, j) { if (s !== 200) return; Client.info = j; if (JSON.stringify(j.features) !== was && PD.current && PD.current.opts.reload) PD.current.opts.reload(); });
   }, 30000);
-
-  // The screen stays on while the deck shows, where the browser allows it.
-  var lock = null;
-  function stayOn() { if (navigator.wakeLock && !document.hidden && (!lock || lock.released)) navigator.wakeLock.request('screen').then(function (l) { lock = l; }, function () {}); }
-  document.addEventListener('touchend', stayOn, { passive: true }); document.addEventListener('visibilitychange', stayOn); stayOn();
 })(window);

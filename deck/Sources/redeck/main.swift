@@ -221,15 +221,17 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
                 return String(h.dropFirst(start).prefix(len))
             }.joined(separator: "-")
         }
+        // An iPhone replaces a profile by one with the same identifier, so each computer needs its own: a second one must not undo the first.
+        let id = "local.redeck.ca." + hash.prefix(12).lowercased()
         let cert: [String: Any] = [
             "PayloadType": "com.apple.security.root", "PayloadVersion": 1,
-            "PayloadIdentifier": "local.redeck.ca.cert", "PayloadUUID": uuid(0),
+            "PayloadIdentifier": id + ".cert", "PayloadUUID": uuid(0),
             "PayloadDisplayName": "Redeck CA", "PayloadCertificateFileName": "redeck-ca.cer", "PayloadContent": der,
         ]
         let profile: [String: Any] = [
             "PayloadType": "Configuration", "PayloadVersion": 1,
-            "PayloadIdentifier": "local.redeck.ca", "PayloadUUID": uuid(1),
-            "PayloadDisplayName": "Redeck", "PayloadOrganization": "Redeck",
+            "PayloadIdentifier": id, "PayloadUUID": uuid(1),
+            "PayloadDisplayName": "Redeck (Mac)", "PayloadOrganization": "Redeck",
             "PayloadDescription": "Lets this iPhone open Redeck on your Mac over HTTPS (needed for camera, mic and voice).",
             "PayloadContent": [cert],
         ]

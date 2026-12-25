@@ -27,7 +27,7 @@ Needs Node 24+ and the .NET 10 SDK. Works on a Mac, on Linux and in Git Bash on 
 | `TestHost/` | The same server with a computer that controls nothing, for the tests |
 
 Settings are in `%LOCALAPPDATA%\Redeck`. The certificate key and the calendar address are encrypted for the Windows account.
-Redeck listens on ports 8190 (encrypted) and 8191 (setup page and certificate), for private addresses only. It goes to the internet only for the calendar address, if the user sets one.
+Redeck listens on ports 8190 (encrypted) and 8191 (setup page and certificate), for private addresses only. It goes to the internet only for the calendar address and for Discord's sign-in, if the user sets them up.
 
 ## Next to a Mac
 
@@ -38,6 +38,12 @@ The Mac's deck on the phone has a **Windows** button after its pages, and the PC
 
 The phone talks to each computer directly. The Mac has to be on, because its deck holds the button.
 `phone/core` is a copy of the Mac's deck: after changing `deck/Sources/redeck/web`, run `node phone/build.mjs --sync`.
+
+## Discord calls
+
+Redeck's menu next to the clock, **Discord…**, connects it once. Discord opens its local interface only to an application's own people, so the
+window explains how to make a private one. After that a call shows Mic, Sound (deafen), Channel and Leave on the phone. Camera and screen
+sharing are not in Discord's interface. If Redeck quits, Discord undoes the mute it set.
 
 ## First try on Windows
 

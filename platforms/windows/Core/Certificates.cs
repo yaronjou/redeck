@@ -68,9 +68,10 @@ public sealed class Certificates
     {
         var der = Authority.RawData; var h = Convert.ToHexString(SHA256.HashData(der));
         string Uuid(int n) { var s = h.Substring(n * 32, 32); return $"{s[..8]}-{s[8..12]}-{s[12..16]}-{s[16..20]}-{s[20..32]}"; }
+        var own = "local.redeck.ca." + h[..12].ToLowerInvariant();   // an iPhone replaces a profile by one with the same identifier: another computer's must stay
         static string Head(string type, string id, string uuid, string name) => $"<key>PayloadType</key><string>{type}</string><key>PayloadVersion</key><integer>1</integer><key>PayloadIdentifier</key><string>{id}</string><key>PayloadUUID</key><string>{uuid}</string><key>PayloadDisplayName</key><string>{name}</string>";
         return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict>"
-            + Head("Configuration", "local.redeck.ca", Uuid(1), "Redeck") + "<key>PayloadDescription</key><string>Lets this phone open Redeck on your computer over an encrypted connection.</string><key>PayloadContent</key><array><dict>"
-            + Head("com.apple.security.root", "local.redeck.ca.cert", Uuid(0), "Redeck certificate") + $"<key>PayloadCertificateFileName</key><string>redeck.cer</string><key>PayloadContent</key><data>{Convert.ToBase64String(der)}</data></dict></array></dict></plist>");
+            + Head("Configuration", own, Uuid(1), "Redeck (Windows)") + "<key>PayloadDescription</key><string>Lets this phone open Redeck on your computer over an encrypted connection.</string><key>PayloadContent</key><array><dict>"
+            + Head("com.apple.security.root", own + ".cert", Uuid(0), "Redeck certificate") + $"<key>PayloadCertificateFileName</key><string>redeck.cer</string><key>PayloadContent</key><data>{Convert.ToBase64String(der)}</data></dict></array></dict></plist>");
     }
 }
