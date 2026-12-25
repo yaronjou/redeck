@@ -18,7 +18,7 @@ public sealed class DiscordLine(Stream s) : IDisposable
     public async Task Hello(string app)
     {
         using var time = new CancellationTokenSource(5000);
-        await Write(Hi, new() { ["v"] = 1, ["client_id"] = app }, time.Token);
+        await Write(Hi, new JsonObject { ["v"] = 1, ["client_id"] = app }, time.Token);
         var r = await Read(time.Token); if (r.Text("evt") != "READY") throw Refusal(r.At("data") ?? r);
     }
     public async Task<JsonNode?> Ask(string cmd, JsonObject args, int seconds = 4)
@@ -26,7 +26,7 @@ public sealed class DiscordLine(Stream s) : IDisposable
         using var time = new CancellationTokenSource(TimeSpan.FromSeconds(seconds)); await one.WaitAsync(time.Token);
         try
         {
-            var mine = Guid.NewGuid().ToString(); await Write(Frame, new() { ["cmd"] = cmd, ["args"] = args, ["nonce"] = mine }, time.Token);
+            var mine = Guid.NewGuid().ToString(); await Write(Frame, new JsonObject { ["cmd"] = cmd, ["args"] = args, ["nonce"] = mine }, time.Token);
             while (true)
             {
                 var r = await Read(time.Token); if (r.Text("nonce") != mine) continue;   // an event, or the answer to something older
