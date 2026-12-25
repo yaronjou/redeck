@@ -24,7 +24,7 @@ js = js.replace(/\b(the|your|this|on) Mac\b/g, (_, w) => w === 'on' ? 'on the co
 js = '/* Redeck. Based on OldPhoneDeck, MIT, see LICENSE.txt. Changed by phone/build.mjs. */\n' + js.replace(/\bPhoneDeck\b/g, 'Redeck');
 
 // The Mac's page editor (Command Center) for this computer: without what only the Mac has.
-let ed = fs.readFileSync(at('../../deck/Sources/redeck/web/studio.html'), 'utf8');
+let ed = fs.readFileSync(at('../../deck/Sources/redeck/web/studio.html'), 'utf8').replace(/\r\n/g, '\n');   // git on Windows may change the line ends
 const usable = t => `if (!DeckClient.usable(${t})) return; `;
 for (const [a, b] of [
   ['<script src="/symbols.js"></script>\n<script src="/deck.js"></script>', '<script src="/glyphs.js"></script>\n<script src="/deck.js"></script>\n<script src="/client.js"></script>'],
