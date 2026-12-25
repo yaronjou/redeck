@@ -10,6 +10,8 @@ internal sealed class MonitorInputs
     /// <summary>One question to the monitors at a time, brightness included.</summary>
     public static readonly object Line = new();
     private readonly Dictionary<string, (string Name, int[] Listed)> known = [];
+    /// <summary>What each monitor said last. One that changes its input is quiet for some seconds, and one that shows another computer may stay quiet.</summary>
+    private readonly Dictionary<string, (string Name, int Now, (int Id, string Name)[] Choices)> last = [];
 
     private static void Each(Action<string, nint> work)
     {
@@ -36,12 +38,13 @@ internal sealed class MonitorInputs
     public JsonObject List()
     {
         var list = new JsonArray(); var silent = 0;
+        void Add(string id, string name, int now, (int Id, string Name)[] choices, bool quiet) => list.Add((JsonNode)new JsonObject { ["id"] = id, ["name"] = name, ["now"] = now, ["quiet"] = quiet, ["inputs"] = new JsonArray([.. choices.Select(x => (JsonNode)new JsonObject { ["id"] = x.Id, ["name"] = x.Name })]) });
         Each((id, h) =>
         {
-            if (Shown(h) is not { } now) { silent++; return; }
+            if (Shown(h) is not { } now) { if (last.TryGetValue(id, out var was)) Add(id, was.Name, was.Now, was.Choices, true); else silent++; return; }
             if (!known.TryGetValue(id, out var k)) { var c = Describe(h); k = (Inputs.Model(c), Inputs.Listed(c)); if (c != "") known[id] = k; }
             var name = k.Name != "" ? k.Name : $"Monitor {list.Count + 1}";
-            list.Add((JsonNode)new JsonObject { ["id"] = id, ["name"] = name, ["now"] = now, ["inputs"] = new JsonArray([.. Inputs.Choices(now, k.Listed).Select(x => (JsonNode)new JsonObject { ["id"] = x.Id, ["name"] = x.Name })]) });
+            last[id] = (name, now, Inputs.Choices(now, k.Listed)); Add(id, name, now, last[id].Choices, false);
         });
         return new() { ["ok"] = true, ["monitors"] = list, ["silent"] = silent };
     }
@@ -53,8 +56,8 @@ internal sealed class MonitorInputs
         Each((x, h) =>
         {
             if (x != id) return;
-            if (Shown(h) is not { } now || !Inputs.Choices(now, known.TryGetValue(id, out var k) ? k.Listed : []).Any(c => c.Id == input)) { error = "no-input"; return; }
-            error = Native.SetVCPFeature(h, 0x60, (uint)input) ? "" : "failed";
+            if (!last.TryGetValue(id, out var was) || !was.Choices.Any(c => c.Id == input)) { error = "no-input"; return; }
+            if (Native.SetVCPFeature(h, 0x60, (uint)input)) { error = ""; last[id] = was with { Now = input }; } else error = "failed";
         });
         return error == "" ? new() { ["ok"] = true } : new() { ["ok"] = false, ["error"] = error };
     }

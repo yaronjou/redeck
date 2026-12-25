@@ -13,8 +13,16 @@ static class Checks
     public static async Task<int> Run()
     {
         var dir = Directory.CreateTempSubdirectory("redeck-check-").FullName;
-        try { Links(); Monitors(); Calendar(); Sessions(Path.Combine(dir, "home")); Usage(Path.Combine(dir, "home"), Path.Combine(dir, "u")); await Timer(); await HookTrip(Path.Combine(dir, "h")); await Call(Path.Combine(dir, "d")); } finally { Directory.Delete(dir, true); }
+        try { Links(); Monitors(); await Updates(dir); Calendar(); Sessions(Path.Combine(dir, "home")); Usage(Path.Combine(dir, "home"), Path.Combine(dir, "u")); await Timer(); await HookTrip(Path.Combine(dir, "h")); await Call(Path.Combine(dir, "d")); } finally { Directory.Delete(dir, true); }
         Console.WriteLine(bad == 0 ? "All good" : $"{bad} failed"); return bad;
+    }
+
+    private static async Task Updates(string dir)
+    {
+        var file = Path.Combine(dir, "new.exe"); var good = Encoding.UTF8.GetBytes("a new version"); var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(good)); var mine = new Version(0, 1, 9, 0);
+        NewVersion? Read(string v, string h) => NewVersion.Read(new JsonObject { ["version"] = v, ["sha256"] = h, ["news"] = "x" }, mine);
+        var n = Read("0.1.10", hash); Is(n?.Number, new Version(0, 1, 10), "a newer version is seen"); Is(Read("0.1.9", hash) ?? Read("0.1.8", hash) ?? Read("../1", hash) ?? Read("0.2.0", "no") ?? NewVersion.Read(null, mine), null, "the same, older or strange ones are not");
+        Is(await n!.Save(new MemoryStream(good), file, default) && File.Exists(file), true, "the announced file is kept"); Is(await n.Save(new MemoryStream([1, 2]), file, default) || File.Exists(file), false, "any other file is thrown away");
     }
 
     private static void Monitors()

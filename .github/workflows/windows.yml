@@ -7,7 +7,7 @@ concurrency: { group: windows, cancel-in-progress: true }
 jobs:
   try:
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     defaults: { run: { shell: pwsh, working-directory: platforms } }
     steps:
       - uses: actions/checkout@v5
@@ -22,8 +22,8 @@ jobs:
       - name: Build Redeck.exe
         if: ${{ !cancelled() }}
         shell: bash
-        timeout-minutes: 3
-        run: windows/build.sh
+        timeout-minutes: 5
+        run: windows/build.sh && windows/build.sh 9.9.9 newer
       - name: Check every part that reads
         if: ${{ !cancelled() }}
         timeout-minutes: 2
@@ -33,7 +33,7 @@ jobs:
           Get-Content "$env:LOCALAPPDATA/Redeck/check.txt"
       - name: Open it, read the code from the screen and act like a phone
         if: ${{ !cancelled() }}
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: |
           pip install --quiet opencv-python-headless
           function Shot($name) { Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save("$PWD/results/$name.png") }
@@ -50,6 +50,13 @@ jobs:
           node windows/try.mjs $link results; $code = $LASTEXITCODE; Shot '2-after'
           node windows/pictures.mjs $edge (Get-Content results/page.txt) results
           Get-Process Redeck | Stop-Process; Start-Sleep 2; Start-Process windows/build/Redeck.exe; Start-Sleep 6
+          node windows/again.mjs (Get-Content results/page.txt) open; $code += $LASTEXITCODE
+          # An update: the running one is replaced by 9.9.9, in the same place, and still knows the phone
+          Get-Process Redeck | Stop-Process; Start-Sleep 2; $new = "$PWD/windows/newer"
+          "{`"version`":`"9.9.9`",`"sha256`":`"$((Get-FileHash "$new/Redeck.exe").Hash)`"}" | Set-Content "$new/version.json"
+          Start-Process windows/build/Redeck.exe "--update-from `"$new`""; Start-Sleep 45
+          $r = @(Get-Process Redeck*); $r | ForEach-Object { "running: $($_.Path) $($_.MainModule.FileVersionInfo.FileVersion)" }; Get-ChildItem windows/build | ForEach-Object Name
+          if ($r.Count -ne 1 -or $r[0].MainModule.FileVersionInfo.FileVersion -ne '9.9.9.0' -or $r[0].Path -notlike '*build*Redeck.exe' -or (Test-Path windows/build/Redeck.new.exe)) { 'FAIL the update'; $code += 1 } else { 'ok   updated itself' }
           node windows/again.mjs (Get-Content results/page.txt) open; $code += $LASTEXITCODE
           rundll32.exe user32.dll,LockWorkStation; Start-Sleep 5
           node windows/again.mjs (Get-Content results/page.txt) locked; $code += $LASTEXITCODE

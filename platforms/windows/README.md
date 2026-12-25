@@ -27,7 +27,7 @@ Needs Node 24+ and the .NET 10 SDK. Works on a Mac, on Linux and in Git Bash on 
 | `TestHost/` | The same server with a computer that controls nothing, for the tests |
 
 Settings are in `%LOCALAPPDATA%\Redeck`. The certificate key and the calendar address are encrypted for the Windows account.
-Redeck listens on ports 8190 (encrypted) and 8191 (setup page and certificate), for private addresses only. It goes to the internet only for the calendar address and for Discord's sign-in, if the user sets them up.
+Redeck listens on ports 8190 (encrypted) and 8191 (setup page and certificate), for private addresses only. It goes to the internet for updates (github.com, nothing about the user is sent), and for the calendar address and Discord's sign-in if the user sets them up.
 
 ## Next to a Mac
 
@@ -38,6 +38,13 @@ The Mac's deck on the phone has a **Windows** button after its pages, and the PC
 
 The phone talks to each computer directly. The Mac has to be on, because its deck holds the button.
 `phone/core` is a copy of the Mac's deck: after changing `deck/Sources/redeck/web`, run `node phone/build.mjs --sync`.
+
+## Updates
+
+Redeck looks for a newer version a minute after it opens and every six hours, and its menu has **Check for Updates**. It downloads nothing until the
+user says so. The file has to match its announced SHA-256 and has to start before it takes the old one's place. Settings, phones and Discord stay.
+`release.sh "What is new"` puts the newest finished build in the public downloads repository, where installed copies look. Only `Redeck.exe` and
+`version.json` go there.
 
 ## Edit Pages
 

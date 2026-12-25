@@ -8,6 +8,9 @@ final class MonitorInputs {
     private let line = DispatchQueue(label: "redeck.monitor-inputs")   // one question at a time
     private var known: [String: (name: String, listed: [Int])] = [:]
 
+    /// What each monitor said last. One that changes its input is quiet for some seconds, and one that shows another computer may stay quiet.
+    private var last: [String: (name: String, now: Int, choices: [(id: Int, name: String)])] = [:]
+
     private typealias Create = @convention(c) (CFAllocator?, io_service_t) -> Unmanaged<CFTypeRef>?
     private typealias Move = @convention(c) (CFTypeRef, UInt32, UInt32, UnsafeMutableRawPointer, UInt32) -> IOReturn
     private let create: Create?, readI2C: Move?, writeI2C: Move?
@@ -22,12 +25,16 @@ final class MonitorInputs {
     func list(_ done: @escaping ([String: Any]) -> Void) {
         line.async {
             var out: [[String: Any]] = [], silent = 0
+            func add(_ id: String, quiet: Bool) {
+                guard let l = self.last[id] else { silent += 1; return }
+                out.append(["id": id, "name": l.name, "now": l.now, "quiet": quiet, "inputs": l.choices.map { ["id": $0.id, "name": $0.name] as [String: Any] }])
+            }
             for (id, s) in self.monitors() {
-                guard let now = self.shown(s) else { silent += 1; continue }
+                guard let now = self.shown(s) else { add(id, quiet: true); continue }
                 if self.known[id] == nil { let c = self.describe(s); if !c.isEmpty { self.known[id] = (Self.model(c), Self.listed(c)) } }
                 let k = self.known[id], name = k?.name ?? ""
-                out.append(["id": id, "name": name.isEmpty ? "Monitor \(out.count + 1)" : name, "now": now,
-                            "inputs": Self.choices(now: now, listed: k?.listed ?? []).map { ["id": $0.id, "name": $0.name] as [String: Any] }])
+                self.last[id] = (name.isEmpty ? "Monitor \(out.count + 1)" : name, now, Self.choices(now: now, listed: k?.listed ?? []))
+                add(id, quiet: false)
             }
             done(["ok": true, "monitors": out, "silent": silent])
         }
@@ -37,8 +44,9 @@ final class MonitorInputs {
     func set(_ id: String, _ input: Int, _ done: @escaping ([String: Any]) -> Void) {
         line.async {
             guard let s = self.monitors().first(where: { $0.0 == id })?.1 else { return done(["ok": false, "error": "gone"]) }
-            guard let now = self.shown(s), Self.choices(now: now, listed: self.known[id]?.listed ?? []).contains(where: { $0.id == input }) else { return done(["ok": false, "error": "no-input"]) }
+            guard self.last[id]?.choices.contains(where: { $0.id == input }) == true else { return done(["ok": false, "error": "no-input"]) }
             let ok = self.write(s, [0x03, 0x60, 0, UInt8(input)], seed: 0x3F)
+            if ok { self.last[id]?.now = input }
             done(ok ? ["ok": true] : ["ok": false, "error": "failed"])
         }
     }

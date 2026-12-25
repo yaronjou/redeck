@@ -1,4 +1,5 @@
-# Makes Redeck.exe for the Windows PC. Download it from the run's page (Actions › Build for Windows › the newest run › Redeck-Windows).
+# Makes Redeck.exe for the Windows PC. platforms/windows/release.sh then offers it to installed ones as an update.
+# Download it from the run's page (Actions › Build for Windows › the newest run › Redeck-Windows).
 name: Build for Windows
 on:
   workflow_dispatch: {}
@@ -19,6 +20,6 @@ jobs:
       - name: Tests without Windows parts
         run: windows/build.sh test
       - name: Build Redeck.exe
-        run: windows/build.sh
+        run: windows/build.sh 0.1.${{ github.run_number }}   # an installed Redeck updates only to a higher number
       - uses: actions/upload-artifact@v4
         with: { name: Redeck-Windows, path: platforms/windows/build/Redeck.exe, if-no-files-found: error, retention-days: 30 }

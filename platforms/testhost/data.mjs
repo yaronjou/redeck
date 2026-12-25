@@ -118,8 +118,9 @@ export function computer(profile = 'mac') {
     },
     join(key) { const e = events().find(x => x.key === key && x.join); return e ? { ok: true, service: e.join } : null; },
     discord() { S.meeting = { app: 'Discord', since: Date.now(), mic: true, deaf: false, channel: 'Lounge', has: ['channel', 'deaf', 'leave', 'mic'] }; },
-    inputs() { return { ok: true, monitors: MONITORS, silent: 1 }; },
-    setInput(b) { const m = MONITORS.find(m => m.id === b.monitor); if (!m || !m.inputs.some(i => i.id === b.input)) return { ok: false, error: m ? 'no-input' : 'gone' }; m.now = b.input; return { ok: true }; },
+    inputs() { return { ok: true, monitors: MONITORS.map(({ until, ...m }) => ({ ...m, quiet: Date.now() < (until || 0) })), silent: 1 }; },
+    // after a switch the first answers again in 5 seconds, the second stays quiet
+    setInput(b) { const m = MONITORS.find(m => m.id === b.monitor); if (!m || !m.inputs.some(i => i.id === b.input)) return { ok: false, error: m ? 'no-input' : 'gone' }; m.now = b.input; m.until = Date.now() + (m.id === 'm1' ? 5000 : 3600e3); return { ok: true }; },
     channels() { return { ok: true, now: S.meeting?.app ? VOICE.find(c => c.name === S.meeting.channel)?.id : null, channels: S.meeting?.app ? VOICE : [] }; },
     move(id) { const c = VOICE.find(c => c.id === id); if (!c || !S.meeting?.app) return { ok: false, error: 'no-channel' }; S.meeting.channel = c.name; return { ok: true, meeting: S.meeting }; },
     meeting(press) {

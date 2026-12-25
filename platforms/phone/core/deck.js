@@ -127,6 +127,7 @@
     mixer:         { label: 'Mixer', g: 'sliders', tint: '#0091FF', sizes: 'lx', desc: 'A volume slider for every app that plays sound (needs DeckTools on the Mac).' },
     volume:        { label: 'Volume', g: 'volup', tint: '#8E8E93', sizes: 'sbw', desc: 'One big volume slider.' },
     brightness:    { label: 'Brightness', g: 'sun', tint: '#FFD600', sizes: 'sbw', desc: 'One big slider for the Mac’s screen brightness.' },
+    inputs:        { label: 'Monitor Input', g: 'input', tint: '#0091FF', sizes: 'lx', desc: 'Switch each monitor to another computer or cable.' },
     quota:         { label: 'Claude Usage', g: 'gauge', tint: '#D97757', sizes: 'swm', desc: 'How much of your Claude plan is used, and when it resets.' },
     usage:         { label: 'Claude API Value', g: 'gauge', tint: '#D97757', sizes: 'l', desc: 'What your Claude work would have cost through the API: today, 7 and 30 days, by model.' },
     claudecode:    { label: 'Claude Code', g: 'terminal', tint: '#D97757', sizes: 'swmtlx', desc: 'Your running Claude Code sessions: working, waiting for you, or done.' },
@@ -1629,7 +1630,7 @@
   // With nothing urgent it is the bar's accessory (tabViewBottomAccessory): the running timer or the song, from any page.
   Deck.prototype.status = function (d) {
     var e = this.statEl, self = this; if (!e) return; if (d) this.lastData = d; d = this.lastData || {};
-    var c = ccCount(), low = find(batteryList(d), function (b) { return !b.charging && b.level <= 20; }), h = '', run = null, mu = d.music || {}, items = (this.device().pages[this.page] || {}).items || [];
+    var c = ccCount(), low = find(batteryList(d), function (b) { return !b.charging && b.level <= 20; }), h = '', run = null, call = false, mu = d.music || {}, items = (this.device().pages[this.page] || {}).items || [];
     var fresh = find((ccNow.data || {}).sessions || [], function (x) { return ccKind(x) === 'done' && Date.now() + macTime.skew - x.finished < 6e5; });
     function shows(w) { return !!find(items, function (it) { return it.t === 'w' && it.w === w; }); }
     function go(w) { return function () { each(self.device().pages, function (pg, i) { if (find(pg.items, function (it) { return it.w === w && (it.s === 'x' || it.s === 'n'); })) self.goTo(i); }); }; }
@@ -1638,13 +1639,14 @@
     else if (c.waiting) { h = mark2('wait') + c.waiting + (c.waiting > 1 ? ' need you' : ' needs you'); run = go('claudecode'); }
     else if (c.ask) { h = mark2('ask') + c.ask + (c.ask > 1 ? ' questions' : ' question'); run = go('claudecode');
       if (c.ask === 1) { var one = find(ccNow.data.sessions, function (x) { return ccKind(x) === 'ask'; }); if (one.question.ask) run = function () { self.question(one); }; } }
-    else if (this.tm && !this.tmEl) { h = '<span class="mk' + (this.tm.mic === false ? ' warn' : '') + '">' + icon(G[this.tm.mic === false ? 'micoff' : 'mic']) + '</span>' + (this.tm.app ? 'In a call' : 'In a meeting'); run = function () { self.tmAway = null; self.meeting(self.tm); self.status(); }; }
+    else if (this.tm && !this.tmEl) { call = true; h = '<span class="mk' + (this.tm.mic === false ? ' warn' : '') + '">' + icon(G[this.tm.mic === false ? 'micoff' : 'mic']) + '</span>' + (this.tm.app ? 'In a call' : 'In a meeting'); run = function () { self.tmAway = null; self.meeting(self.tm); self.status(); }; }
     else if (this.soon && !this.soon.door && !this.jnEl && !this.tm) { var sm = Math.ceil((this.soon.start - Date.now() - macTime.skew) / 6e4); h = '<span class="mk">' + icon(G.calendar) + '</span>' + (sm > 0 ? 'Meeting in ' + sm + ' min' : 'Meeting started'); run = function () { self.jnLater[self.soon.key] = 'open'; self.upcoming(PD.data); }; }
     else if (low) h = '<span class="mk warn">' + icon(MARK.warn) + '</span>' + esc(low.kind === 'phone' ? 'iPhone' : low.name || low.kind) + ' ' + low.level + '%';
     else if (fresh) { h = mark2('done') + '<span class="ell">' + esc(fresh.name) + '</span>'; run = function () { openSession(fresh, function () { self.status(); }); }; }
     else if (mu.title && !shows('music')) { h = '<span class="ell">' + esc(mu.title) + '</span><span class="mk pp">' + icon(G[mu.playing ? 'pause' : 'play']) + '</span>'; run = function () { mu.playing = !mu.playing; media('playpause'); self.status(); }; }
     else if (c.busy) { h = mark2('busy') + c.busy + ' working'; run = go('claudecode'); }
     this.statRun = run;
+    e.className = e.className.replace(/ call\b/g, '') + (call ? ' call' : '');
     if (h !== this.statHtml) { this.statHtml = h; e.innerHTML = h; e.setAttribute('aria-label', e.textContent); }
   };
 
@@ -3152,36 +3154,62 @@
   var SOUND = { airpods: '<path d="M8.500 4a3.500 3.500 0 0 0-3.500 3.500C5 9.600 6.400 11 8 11v7a1.500 1.500 0 0 0 3 0V6.500A2.500 2.500 0 0 0 8.500 4zM15.500 4A3.500 3.500 0 0 1 19 7.500c0 2.100-1.400 3.500-3 3.500v7a1.500 1.500 0 0 1-3 0V6.500A2.500 2.500 0 0 1 15.500 4z"/>',
     mac: '<rect x="4" y="5" width="16" height="11" rx="1.800"/><path d="M2 19h20"/>', screen: '<rect x="3" y="4" width="18" height="12" rx="1.800"/><path d="M9 20h6M12 16v4"/>' };
   function soundIcon(n) { return icon(/airpods|headphone|buds/i.test(n) ? SOUND.airpods : /^MacBook|^Mac Sp/i.test(n) ? SOUND.mac : /speaker|homepod|חדר/i.test(n) ? G.audioout : SOUND.screen); }
-  // Which cable each monitor shows. Each monitor is asked what it has.
+  // Which cable each monitor shows. Each monitor is asked what it has. The sheet and the widget show the same list.
+  var monIn = { mons: null, silent: 0, busy: '', at: 0, note: '', views: [] };
+  function monPaint() { monIn.views = monIn.views.filter(function (v) { var on = document.documentElement.contains(v.box); v.seen = v.seen || on; return on || !v.seen; }); each(monIn.views, function (v) { v.paint(); }); }
+  // A monitor that changes its input says nothing for some seconds, or still names the old one: until then it stays in the list and is asked again.
+  function monLoad(want, tries) {
+    if (!want && monIn.busy) return;
+    monIn.at = Date.now();
+    api.json('/inputs', '', function (j) {
+      if (want ? monIn.want !== want : monIn.want) return;   // a newer switch, or one that is being checked
+      var m = want && find(j && j.monitors || [], function (x) { return x.id === want.id; }), there = m && !m.quiet && m.now === want.now;
+      if (want && !there && tries > 0) { setTimeout(function () { if (monIn.want === want) monLoad(want, tries - 1); }, 2000); return; }
+      monIn.want = null; monIn.at = Date.now();
+      if (j) { monIn.mons = j.monitors || []; monIn.silent = j.silent || 0; } else if (!monIn.mons) monIn.mons = [];
+      if (want && m && !m.quiet && !there) monIn.note = 'The monitor did not switch';
+      monPaint();
+    });
+  }
+  function monGo(m, i) {
+    if (monIn.busy) return; monIn.busy = m.id + '/' + i.id; monIn.note = ''; monIn.want = null; monPaint();
+    api.post('/inputs', { monitor: m.id, input: i.id }, function (s, t) {
+      var j = {}; try { j = JSON.parse(t); } catch (x) {}
+      monIn.busy = '';
+      if (!j.ok) { monIn.note = j.error === 'gone' ? 'This monitor is not connected now' : 'The monitor did not switch'; monPaint(); return; }
+      // What it shows now is asked again: some monitors accept the request and do nothing.
+      var want = monIn.want = { id: m.id, now: i.id }; each(monIn.mons || [], function (x) { if (x.id === m.id) x.now = i.id; }); monPaint();
+      setTimeout(function () { if (monIn.want === want) monLoad(want, 5); }, 2500);
+    });
+  }
+  function monView(box, note, still) {
+    var was = null;
+    function paint() {
+      var mons = monIn.mons, h = !mons ? '<div class="sdn">Asking the monitors…</div>' : !mons.length ? '<div class="sdn">No monitor answered.<br>Turn on DDC/CI in the monitor’s own menu. Some docks and adapters don’t pass it on: then connect the monitor directly.</div>' :
+        mons.map(function (m) { return '<div class="sds"><b>' + esc(m.name) + (m.quiet ? ' <i>doesn’t answer right now</i>' : '') + '</b><div>' + m.inputs.map(function (i) { return '<span class="press' + (i.id === m.now ? ' on' : '') + (monIn.busy === m.id + '/' + i.id ? ' wait' : '') + '">' + esc(i.name) + '</span>'; }).join('') + '</div></div>'; }).join('') +
+        (monIn.silent ? '<div class="inn">' + (monIn.silent === 1 ? 'One monitor doesn’t answer.' : monIn.silent + ' monitors don’t answer.') + '</div>' : '');
+      if (note) note.textContent = monIn.note;
+      if (h === was) return; was = h; box.innerHTML = h; if (still) return;
+      var spans = box.querySelectorAll('.sds span'), n = 0;
+      each(mons || [], function (m) { each(m.inputs, function (i) { (function (s) { tap(s, function () { if (i.id !== m.now) monGo(m, i); }); })(spans[n++]); }); });
+    }
+    monIn.views.push({ box: box, paint: paint }); paint();
+  }
+  W.inputs = function (e, s, ctx) {
+    e.innerHTML = '<div class="inh"><h3>Monitor Input</h3><span class="s"></span></div><div class="inb"></div>';
+    monView(q(e, '.inb'), q(e, '.s'), ctx.edit);
+    function look() { if (Date.now() - monIn.at > (monIn.mons && monIn.mons.length ? 60000 : 20000)) monLoad(); }   // someone may use the monitor's own buttons
+    look(); return { update: look };
+  };
   Deck.prototype.inputSheet = function () {
-    var self = this, e = this.inEl, mons = null, silent = 0, busy = '';
+    var self = this, e = this.inEl;
     function close() { var n = self.inEl; self.inEl = null; if (!n) return; n.className += ' bye'; setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 260); }
     if (e) { close(); return; }
-    this.touched = Date.now();
+    this.touched = Date.now(); monIn.note = '';
     e = this.inEl = el('div', 'tms sd', '<div class="tmh"><b>Monitor Input</b><span class="tmt"></span><span class="tmc press" aria-label="Close">' + icon('<path d="M6 6l12 12M18 6 6 18"/>') + '</span></div><div class="inb"></div>');
     each(['touchstart', 'touchmove', 'touchend', 'mousedown', 'wheel'], function (n) { e.addEventListener(n, function (v) { v.stopPropagation(); self.touched = Date.now(); }); });
     tap(q(e, '.tmc'), close);
-    function say(t) { q(e, '.tmt').textContent = t; }
-    function load() { api.json('/inputs', '', function (j) { if (self.inEl !== e) return; busy = ''; mons = j && j.monitors || []; silent = j && j.silent || 0; paint(); }); }
-    function paint() {
-      var b = q(e, '.inb');
-      b.innerHTML = !mons ? '<div class="sdn">Asking the monitors…</div>' : !mons.length ? '<div class="sdn">No monitor answered.<br>Turn on DDC/CI in the monitor’s own menu. Some docks and adapters don’t pass it on: then connect the monitor directly.</div>' :
-        mons.map(function (m) { return '<div class="sds"><b>' + esc(m.name) + '</b><div>' + m.inputs.map(function (i) { return '<span class="press' + (i.id === m.now ? ' on' : '') + (busy === m.id + '/' + i.id ? ' wait' : '') + '">' + esc(i.name) + '</span>'; }).join('') + '</div></div>'; }).join('') +
-        (silent ? '<div class="inn">' + (silent === 1 ? 'One monitor doesn’t answer.' : silent + ' monitors don’t answer.') + '</div>' : '');
-      var spans = b.querySelectorAll('.sds span'), n = 0;
-      each(mons || [], function (m) { each(m.inputs, function (i) { (function (s) { tap(s, function () { if (i.id !== m.now) go(m, i); }); })(spans[n++]); }); });
-    }
-    function go(m, i) {
-      if (busy) return; busy = m.id + '/' + i.id; say(''); paint();
-      api.post('/inputs', { monitor: m.id, input: i.id }, function (s, t) {
-        var j = {}; try { j = JSON.parse(t); } catch (x) {}
-        if (self.inEl !== e) return;
-        if (!j.ok) { busy = ''; paint(); say(j.error === 'gone' ? 'This monitor is not connected now' : 'The monitor did not switch'); return; }
-        // What it shows now is asked again: some monitors accept the request and do nothing, others stop answering once they show another computer.
-        setTimeout(load, 2500);
-      });
-    }
-    paint(); load();
+    monView(q(e, '.inb'), q(e, '.tmt')); monLoad();
     this.root.appendChild(e);
   };
   Deck.prototype.soundSheet = function () {

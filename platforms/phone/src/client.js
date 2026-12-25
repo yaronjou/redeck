@@ -6,7 +6,7 @@
 
   // Which feature each widget and action key needs. '-' = works on the phone alone, missing = never on this phone version.
   var WIDGET = { clock: '-', music: 'music', volume: 'volume', controls: 'volume', brightness: 'brightness', mixer: 'mixer', calendar: 'calendar', claudecode: 'sessions', quota: 'sessions',
-    usage: 'usage', timer: 'timer', notifications: 'notifications', mac: 'status', batteries: 'status' };
+    usage: 'usage', inputs: 'inputs', timer: 'timer', notifications: 'notifications', mac: 'status', batteries: 'status' };
   var ACTION = { dark: 'dark', awake: 'awake', micmute: 'micmute', focus: 'focus', leftright: 'windows', fill: 'windows', playpause: 'music', prev: 'music', next: 'music', volup: 'volume', voldown: 'volume',
     audioout: 'outputs', briup: 'brightness', bridown: 'brightness', sleep: 'display', rest: '-', inputs: 'inputs', screenshot: 'screenshot' };
 
@@ -161,6 +161,7 @@
   setInterval(function () {
     if (!Client.info) return;
     var was = JSON.stringify(Client.info.features);
-    send('GET', '/info', null, function (s, j) { if (s !== 200) return; Client.info = j; if (JSON.stringify(j.features) !== was && PD.current && PD.current.opts.reload) PD.current.opts.reload(); });
+    send('GET', '/info', null, function (s, j) { if (s !== 200) return; if (j.host.version !== Client.info.host.version && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) { location.reload(); return; }   // Redeck was updated, and its page with it
+      j.host.version = Client.info.host.version; Client.info = j; if (JSON.stringify(j.features) !== was && PD.current && PD.current.opts.reload) PD.current.opts.reload(); });
   }, 30000);
 })(window);
