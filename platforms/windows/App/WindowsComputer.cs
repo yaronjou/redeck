@@ -57,7 +57,7 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
     public async Task<Reply?> Act(string route, JsonObject b, CancellationToken cancel) => route switch
     {
         "GET /apps" => apps.List(),
-        "GET /icon" => apps.Icon(b.Text("id")) is { } i ? new Reply(null, i, "image/png") : (Reply?)null,
+        "GET /icon" => apps.Icon(b.Text("id"), b.Text("px") == "440") is { } i ? new Reply(null, i, "image/png") : (Reply?)null,
         "POST /launch" => apps.Open(b.Text("id")) ? Reply.Ok : null,
         "GET /music" => await music!.Feed.Wait(b.Number("v"), cancel),
         "GET /artwork" => music!.Art(),

@@ -88,32 +88,38 @@ internal sealed class Apps
     public bool Open(string id)
     {
         if (!All().ContainsKey(id) || id.Contains('"')) return false;
-        if (id.StartsWith("steam:")) return Shell.Open(Place(id));
+        if (Steam.Number(id) is { } game) return Shell.Open("steam://rungameid/" + game);
         using var p = Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Place(id)}\"") { UseShellExecute = false });   // Explorer brings the window to the front
         return true;
     }
 
     public string Program(string exe) { var key = "program:" + Path.GetFileName(exe).ToLowerInvariant(); lock (gate) programs[key] = exe; return key; }
-    public byte[]? Icon(string id)
+    /// <summary>large: for a page with fewer and bigger keys.</summary>
+    public byte[]? Icon(string id, bool large = false)
     {
-        string path; lock (gate) { if (icons.TryGetValue(id, out var hit)) return hit; if (!programs.TryGetValue(id, out path!)) path = names.ContainsKey(id) || All().ContainsKey(id) ? Place(id) : ""; }
+        var px = large ? 440 : 256; var key = px + id;
+        string path; lock (gate) { if (icons.TryGetValue(key, out var hit)) return hit; if (!programs.TryGetValue(id, out path!)) path = names.ContainsKey(id) || All().ContainsKey(id) ? Place(id) : ""; }
         if (path == "") return null;
         try
         {
             byte[]? png = null;
-            if (id.StartsWith("steam:") && SteamRoot() is { } root) { path = Path.Combine(root, "steam.exe"); if (Steam.Cover(root, id[6..]) is { } cover) png = Cover(cover); }
-            png ??= Draw(path); if (png is not null) lock (gate) icons[id] = png; return png;
+            if (Steam.Number(id) is { } game && SteamRoot() is { } root)
+            {
+                foreach (var cover in Steam.Covers(root, game)) if ((png = Cover(cover, px)) is not null) break;
+                if (png is null) return Draw(Steam.Program(root, game) ?? Path.Combine(root, "steam.exe"), px);   // not kept: Steam may fetch the cover later
+            }
+            png ??= Draw(path, px); if (png is not null) lock (gate) icons[key] = png; return png;
         }
         catch (Exception e) when (e is COMException or IOException) { return null; }
     }
 
     /// <summary>A square of the picture, with round corners, as large as the other icons.</summary>
-    private static byte[]? Cover(string file)
+    private static byte[]? Cover(string file, int px)
     {
-        const int px = 256, art = 212, edge = (px - art) / 2; const double round = 46;
+        int art = px * 53 / 64, edge = (px - art) / 2; var round = art * .217;
         try
         {
-            using var s = File.OpenRead(file); var f = BitmapDecoder.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0]; var side = Math.Min(f.PixelWidth, f.PixelHeight);
+            using var s = File.OpenRead(file); var f = BitmapDecoder.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0]; var side = Math.Min(f.PixelWidth, f.PixelHeight); if (side < 64) return null;   // Steam's tiny list icon: the program's own is sharper
             var part = new CroppedBitmap(f, new((f.PixelWidth - side) / 2, (f.PixelHeight - side) / 3, side, side)); var small = new FormatConvertedBitmap(new TransformedBitmap(part, new ScaleTransform((double)art / side, (double)art / side)), PixelFormats.Pbgra32, null, 0);
             int w = Math.Min(art, small.PixelWidth), h = Math.Min(art, small.PixelHeight); var bits = new byte[px * px * 4]; small.CopyPixels(new(0, 0, w, h), bits, px * 4, (edge * px + edge) * 4);
             for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
@@ -126,10 +132,10 @@ internal sealed class Apps
         catch (Exception e) when (e is IOException or NotSupportedException or ArgumentException or FormatException or UnauthorizedAccessException or COMException) { return null; }
     }
 
-    private static byte[]? Draw(string path)
+    private static byte[]? Draw(string path, int px)
     {
         Native.SHCreateItemFromParsingName(path, 0, typeof(Native.IShellItemImageFactory).GUID, out var o);
-        const int px = 256, art = 212, edge = (px - art) / 2;   // Windows icons fill their square; the phone's keys want some air around them
+        int art = px * 53 / 64, edge = (px - art) / 2;   // Windows icons fill their square; the phone's keys want some air around them
         if (((Native.IShellItemImageFactory)o).GetImage(new() { W = art, H = art }, 0x4 /* the icon, no thumbnail */, out var bitmap) != 0) return null;
         var dc = Native.GetDC(0);
         try

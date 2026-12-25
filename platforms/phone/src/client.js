@@ -141,7 +141,7 @@
   PD.api.token = 'v1';
   PD.api.url = function (path, extra) {
     var k = Client.up ? '&k=' + Client.code() : '';   // a browser gives a framed page no cookie, so its pictures carry the code
-    if (path === '/icon') return BASE + '/icon?id=' + encodeURIComponent(pairs(extra).path || '') + '&px=246' + k;
+    if (path === '/icon') return BASE + '/icon?id=' + encodeURIComponent(pairs(extra).path || '') + '&px=' + (pairs(extra).px === '440' ? 440 : 246) + k;
     if (path === '/artwork') return BASE + '/artwork?' + (extra || '') + k;
     return path + (extra ? '?' + extra : '');
   };

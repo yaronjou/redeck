@@ -48,6 +48,10 @@ jobs:
           $steam = "$env:TEMP/Steam"; $env:STEAM_GOT = "$env:TEMP\steam-got.txt"; mkdir "$steam/steamapps", "$steam/appcache/librarycache/11/ab12" -Force | Out-Null
           "`"AppState`"`n{`n`t`"appid`"`t`t`"11`"`n`t`"name`"`t`t`"Paper Kites`"`n`t`"StateFlags`"`t`t`"4`"`n}" | Set-Content "$steam/steamapps/appmanifest_11.acf"
           python -c "import cv2, numpy as n, sys; i = n.zeros((900, 600, 3), n.uint8); i[:] = (120, 60, 20); cv2.circle(i, (300, 400), 180, (60, 200, 250), -1); cv2.imwrite(sys.argv[1], i)" "$steam/appcache/librarycache/11/ab12/library_600x900.jpg"
+          function Game($id, $name, $dir) { "`"AppState`"`n{`n`t`"appid`"`t`t`"$id`"`n`t`"name`"`t`t`"$name`"`n`t`"StateFlags`"`t`t`"4`"`n`t`"installdir`"`t`t`"$dir`"`n}" | Set-Content "$steam/steamapps/appmanifest_$id.acf" }
+          Game 12 'Harbour Lights' 'Harbour'; mkdir "$steam/appcache/librarycache/12" | Out-Null; Copy-Item "$steam/appcache/librarycache/11/ab12/library_600x900.jpg" "$steam/appcache/librarycache/12/library_capsule_hebrew.jpg"
+          Game 14 'Tin Boats' 'TinBoats'; mkdir "$steam/steamapps/common/TinBoats" -Force | Out-Null; Copy-Item "$env:WINDIR/System32/notepad.exe" "$steam/steamapps/common/TinBoats/TinBoats.exe"
+          "[InternetShortcut]`nURL=steam://rungameid/12" | Set-Content "$env:APPDATA/Microsoft/Windows/Start Menu/Programs/Harbour Lights.url"
           New-Item 'HKCU:/Software/Valve/Steam' -Force | Out-Null; Set-ItemProperty 'HKCU:/Software/Valve/Steam' SteamPath $steam.Replace('\', '/')
           New-Item 'HKCU:/Software/Classes/steam/shell/open/command' -Force | Out-Null; Set-ItemProperty 'HKCU:/Software/Classes/steam' 'URL Protocol' ''; Set-ItemProperty 'HKCU:/Software/Classes/steam/shell/open/command' '(default)' ('cmd.exe /c > "' + $env:STEAM_GOT + '" echo %1')
           Start-Process windows/build/Redeck.exe; Start-Sleep 8; Shot '1-add-phone'

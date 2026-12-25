@@ -615,7 +615,7 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
         let path = p["path"] ?? ""
         guard Apps.isKnown(path) else { return conn.respond(404, text: "unknown app") }
         DispatchQueue.main.async {
-            let png = Apps.icon(path, size: p["px"] == "246" ? 246 : 114) ?? Data()   // 246: a 66 pt key on a 3x iPhone
+            let png = Apps.icon(path, size: ["246": 246, "440": 440][p["px"] ?? ""] ?? 114) ?? Data()   // 246: a 66 pt key on a 3x iPhone; 440: a page with a bigger grid
             server.queue.async { conn.respond(200, "image/png", png) }
         }
     case ("POST", "/launch"):

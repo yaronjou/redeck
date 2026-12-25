@@ -3,7 +3,7 @@
    for-of, Array#find/includes, Element#closest or NodeList#forEach.
 
    Layout model (stored on the Mac, edited in the Command Center):
-     layout.devices[kind] = { density, labels, dock: { on, items }, pages: [{ id, name, icon, shortcut, items }] }
+     layout.devices[kind] = { density, labels, dock: { on, items }, grid, pages: [{ id, name, icon, shortcut, grid, items }] }
      item = { t: 'app', path, name } | { t: 'claude' } | { t: 'action', a } | { t: 'w', w: widget, s: 's'|'m'|'l' }
    Pages are grids of cells (one cell = one app key). Widgets come in four sizes:
      Small 2×1 (a glanceable strip), Bar 4×1 (a full-width strip), Medium 2×2 (a square), Large 4×2 (the full widget).
@@ -90,16 +90,28 @@
   // stageH: logical height the deck is designed at (0 = native pixels). grid: [cols, rows] per density.
   var PROFILES = PD.PROFILES = {
     classic: { name: 'iPhone 4S', stageH: 320, minW: 480, maxW: 480, header: 42, foot: 4, pad: 12, gap: 8, font: 13, dotsInHeader: true, body: [14, 15], icon: 80,
-               grid: { comfortable: [4, 3], compact: [6, 4] }, fx: false, tabs: false, dockH: 0, preview: [480, 320] },
+               grid: { comfortable: [4, 3], compact: [6, 4] }, big: [3, 2], most: [7, 5], fx: false, tabs: false, dockH: 0, preview: [480, 320] },
     // The iPhone deck fills the whole screen; pad is the 47 pt safe area plus 12 (fit() measures the real one).
     phone:   { name: 'iPhone 17', stageH: 390, minW: 480, maxW: 960, header: 16, foot: 74, pad: 59, gap: 12, font: 15, body: [15, 15], icon: 66,
-               grid: { comfortable: [7, 3], compact: [9, 4] }, fx: true, tabs: true, dockH: 0, preview: [844, 390] },
+               grid: { comfortable: [7, 3], compact: [9, 4] }, big: [5, 2], most: [10, 5], fx: true, tabs: true, dockH: 0, preview: [844, 390] },
     tablet:  { name: 'iPad mini', stageH: 0, minW: 900, maxW: 4000, header: 62, foot: 20, pad: 20, gap: 12, font: 16, body: [16, 17], icon: 84,
-               grid: { comfortable: [8, 5], compact: [10, 6] }, fx: true, tabs: true, dockH: 104, preview: [1133, 744] }
+               grid: { comfortable: [8, 5], compact: [10, 6] }, big: [6, 4], most: [12, 8], fx: true, tabs: true, dockH: 104, preview: [1133, 744] }
   };
   // Grid version 2 (Home Screen density: an icon's gap is about a quarter to a half of the icon). Layouts saved for the
   // version 1 grids are reflowed once, in reading order (PD.upgradeGrid).
   var GRID_V = 2, GRID_V1 = { classic: { comfortable: [4, 3], compact: [5, 3] }, phone: { comfortable: [7, 3], compact: [8, 3] }, tablet: { comfortable: [6, 4], compact: [8, 4] } };
+  // A page's own grid, else the one for all pages, else the density's. [columns, rows]
+  function gridOk(p, g) { return g && g.length === 2 && g[0] === Math.floor(g[0]) && g[1] === Math.floor(g[1]) && g[0] >= 2 && g[1] >= 1 && g[0] <= p.most[0] && g[1] <= p.most[1]; }
+  PD.gridOf = function (kind, dev, pg) {
+    var p = PROFILES[kind];
+    return pg && gridOk(p, pg.grid) ? pg.grid : gridOk(p, dev.grid) ? dev.grid : p.grid[dev.density] || p.grid.compact;
+  };
+  PD.gridChoices = function (kind) { var p = PROFILES[kind]; return [p.big, p.grid.comfortable, p.grid.compact]; };
+  // Items keep the places they had, so going back to the earlier grid puts everything back.
+  PD.setGrid = function (kind, dev, pg, g, all) {
+    var p = PROFILES[kind]; g = [Math.max(2, Math.min(p.most[0], g[0])), Math.max(1, Math.min(p.most[1], g[1]))];
+    if (all) { dev.grid = g; each(dev.pages, function (o) { delete o.grid; }); } else pg.grid = g;
+  };
   PD.SIZES = { s: [2, 1], m: [2, 2], l: [4, 2], w: [4, 1], t: [2, 6], x: [5, 4], b: [3, 1], f: [99, 99],
                v: [1, 3], g: [4, 3], c: [3, 2], n: [3, 3] };   // iPhone layouts only (not offered in the menus)
     // Tall and Full are clamped to the grid
@@ -266,7 +278,7 @@
   PD.launcher = { selected: [], all: [] };
   PD.appByPath = function (p) { return find(PD.launcher.all, function (a) { return a.path === p; }); };
   PD.appByName = function (n) { return find(PD.launcher.all, function (a) { return a.name === n; }); };
-  PD.iconUrl = function (path) { return api.url('/icon', 'path=' + encodeURIComponent(path) + (PD.iconPx ? '&px=' + PD.iconPx : '')); };
+  PD.iconUrl = function (path, big) { return api.url('/icon', 'path=' + encodeURIComponent(path) + (big ? '&px=440' : PD.iconPx ? '&px=' + PD.iconPx : '')); };
   PD.modern = 'isSecureContext' in root;
 
   // ---------------------------------------------------------------- default layout
@@ -408,6 +420,13 @@
     if (pl.overflow) { items.pop(); return false; }
     item.pos = [pl.c, pl.r];
     return true;
+  };
+  // What a page has no room for goes to a new page after it, with the same grid.
+  PD.spill = function (dev, i, over) {
+    var pg = dev.pages[i], fresh = { id: PD.uid(), name: pg.name + ' 2', icon: pg.icon, shortcut: '', items: over.map(function (n) { var it = pg.items[n]; delete it.pos; return it; }) };
+    if (pg.grid) fresh.grid = pg.grid.slice();
+    pg.items = pg.items.filter(function (_, n) { return over.indexOf(n) < 0; });
+    dev.pages.splice(i + 1, 0, fresh);
   };
   PD.saveLayout = function (layout, cb) {
     api.req('POST', api.url('/layout'), JSON.stringify(layout), function (s, t) {
@@ -2103,9 +2122,9 @@
     this.root.style.setProperty('--accent', L.accent || '#0091FF');
   };
 
-  Deck.prototype.geometry = function () {
+  Deck.prototype.geometry = function (i) {
     var p = this.p, dev = this.device(), W = this.W, H = this.H;
-    var grid = p.grid[dev.density] || p.grid.compact, cols = grid[0], rows = grid[1];
+    var grid = PD.gridOf(this.kind, dev, dev.pages[i]), cols = grid[0], rows = grid[1];
     var dockH = dev.dock && dev.dock.on ? p.dockH : 0;
     var top = p.header, bottom = H - p.foot - dockH, pad = this.side === undefined ? p.pad : this.side;
     var cw = (W - 2 * pad - (cols - 1) * p.gap) / cols, ch = (bottom - top - (rows - 1) * p.gap) / rows;
@@ -2114,20 +2133,24 @@
     // Concentric corners: tiles take 13 % of a 2×2 widget's short side, like iOS home-screen widgets.
     var r = Math.round(Math.min(2 * cw + p.gap, 2 * ch + p.gap) * .13);
     if (this.kind === 'phone') r = 31;   // the screen's 47 pt corner minus the 16 pt margin
-    return { cols: cols, rows: rows, cw: cw, ch: ch, top: top, areaH: bottom - top, dockH: dockH, fs: fs, pad: pad, gap: p.gap, r: r };
+    // Icons stay at Home Screen size on the usual grids; a page with fewer cells is there to have bigger ones.
+    var usual = p.grid.comfortable, icon = cols < usual[0] || rows < usual[1] ? p.icon * 2 : p.icon;
+    return { icon: icon, cols: cols, rows: rows, cw: cw, ch: ch, top: top, areaH: bottom - top, dockH: dockH, fs: fs, pad: pad, gap: p.gap, r: r };
   };
 
   Deck.prototype.render = function () {
     var gal = this.galEl, gb = gal && q(gal, '.gb'), at = gb ? gb.scrollTop : 0;
+    var sheet = this.gridEl;
     if (this.menuEl) this.closeMenu();   // it points at an item that is drawn anew
     this.draw();
     if (gal) { this.root.appendChild(gal); gb.scrollTop = at; }   // the Add list stays open when the keyboard comes or goes
     if (this.waEl) { this.root.appendChild(this.waScrim); this.root.appendChild(this.waEl); }
+    if (sheet) this.root.appendChild(sheet);
     if (this.inEl) this.root.appendChild(this.inEl);
     if (this.talkEl) { this.root.appendChild(this.talkScrim); this.root.appendChild(this.talkEl); }   // drawing empties the page: keep an open sheet
   };
   Deck.prototype.draw = function () {
-    var self = this, p = this.p, dev = this.device(), r = this.root, g = this.geo = this.geometry();
+    var self = this, p = this.p, dev = this.device(), r = this.root, g = this.geo = this.geometry(this.page);
     this.theme();
     px(r, { width: this.W, height: this.H });
     r.style.fontSize = p.font + 'px';
@@ -2160,10 +2183,11 @@
       if (p.dotsInHeader) q(hdr, '.hright').style.top = '14px';   // same line as the battery ticker
     }
     // Edit mode (jiggle): "+" opens the gallery, Done leaves edit mode
-    var abar = el('div', 'abar', '<div class="aplus">+</div><div class="adone">Done</div>');
-    px(q(abar, '.aplus'), { left: g.pad }); px(q(abar, '.adone'), { right: g.pad });
+    var abar = el('div', 'abar', '<div class="aplus">+</div><div class="agrid" role="button" aria-label="Grid size">' + icon(G_GRID) + '</div><div class="adone">Done</div>');
+    px(q(abar, '.aplus'), { left: g.pad }); px(q(abar, '.agrid'), { left: g.pad + (phone ? 52 : 38) }); px(q(abar, '.adone'), { right: g.pad });
     hdr.appendChild(abar);
     tap(q(abar, '.aplus'), function () { self.openGallery(); });
+    tap(q(abar, '.agrid'), function () { self.openGrid(); });
     tap(q(abar, '.adone'), function () { self.arrange(false); });
     r.appendChild(hdr);
     this.hdr = hdr;
@@ -2178,7 +2202,9 @@
     this.pager = pager; this.track = track;
     this.pages = [];
     this.overflow = [];
+    this.geos = [];
     each(dev.pages, function (pg, i) {
+      var g = self.geo = self.geos[i] = self.geometry(i);
       var pe = el('div', 'page'); if (g.ch < 72) pe.setAttribute('data-tight', ''); px(pe, { left: i * self.W, width: self.W, top: bleed, height: g.areaH }); pe.style.fontSize = g.fs + 'px';
       pe.style.setProperty('--r', g.r + 'px');
       track.appendChild(pe);
@@ -2197,6 +2223,7 @@
       });
       self.pages.push({ el: pe, live: live });
     });
+    this.geo = this.geos[this.page] || g;
 
     // footer dots (+ page name on the 4S, which has no tab bar)
     var dots = el('div', 'dots');
@@ -2265,7 +2292,7 @@
     } else {
       var labelH = this.device().labels === false || inDock ? 0 : 17;
       // cap = the visible squircle (macOS icon margins are cropped away), sized like iOS home-screen icons
-      var size = inDock ? box.width : Math.round(Math.min((box.width + g.gap) * .8, (box.height + g.gap - labelH) * .85, box.height - labelH, this.p.icon));
+      var size = inDock ? box.width : Math.round(Math.min((box.width + g.gap) * .8, (box.height + g.gap - labelH) * .85, box.height - labelH, g.icon));
       var capTop = inDock ? 0 : Math.max(0, (box.height - size - labelH) / 2);
       node = el('div', 'key');
       if (!inDock) px(node, { left: box.left, top: box.top, width: box.width, height: box.height });
@@ -2285,7 +2312,7 @@
       if (it.t === 'app') {
         var a = PD.appByPath(it.path) || (it.name && PD.appByName(it.name));
         path = a ? a.path : it.path; label = a ? a.name : it.name || 'App';
-        cap.innerHTML = '<img src="' + esc(PD.iconUrl(path)) + '" alt="">'; cap.className += ' mac';
+        cap.innerHTML = '<img src="' + esc(PD.iconUrl(path, size > 80)) + '" alt="">'; cap.className += ' mac';
         run = function () { launch(path, label); };
       } else if (it.t === 'claude') {
         // Talk to Claude: tap to speak (the device's own mic) and start or continue a Claude conversation on the Mac
@@ -2361,6 +2388,8 @@
     i = Math.max(0, Math.min(dev.pages.length - 1, i));
     var changed = i !== this.page;
     this.page = i;
+    if (this.geos && this.geos[i]) this.geo = this.geos[i];
+    if (changed) this.closeGrid();
     if (this.kind === 'phone') { this.minimize(false); this.status(); }
     this.place(true);
     if (!changed) return;
@@ -2430,7 +2459,7 @@
     var self = this, timer = null, sx = 0, sy = 0, moved = false, mode = null;
     function unpress() { node.className = node.className.replace(/ down/g, ''); }
     node.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1 || self.menuEl || self.galEl) return;
+      if (e.touches.length !== 1 || self.menuEl || self.galEl || self.gridEl) return;
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; mode = null;
       if (self.arranging) return;
       if (it.t !== 'w') node.className += ' down';
@@ -2467,13 +2496,14 @@
     node.addEventListener('touchend', function (e) { e.stopPropagation(); e.preventDefault(); fn(); });
     node.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
   }
+  var G_GRID = '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>';
   var G_RESIZE = G.resize || '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>';
 
   Deck.prototype.arrange = function (on) {
     on = !!on;
     if (!!this.arranging === on) return;
     this.arranging = on;
-    this.closeMenu(); this.closeGallery();
+    this.closeMenu(); this.closeGallery(); this.closeGrid();
     this.theme();
     if (on) this.decorate();
     else {
@@ -2555,7 +2585,8 @@
         });
       });
     }
-    opt('Edit Deck', '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>', function () { self.arrange(true); });
+    opt('Edit Deck', G.pencil || '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', function () { self.arrange(true); });
+    if (zone !== 'dock') opt('Grid Size', G_GRID, function () { self.arrange(true); self.openGrid(); });
     opt('Remove from ' + where, '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', function () { self.removeItem(zone, idx); }, 'red');
     menu.innerHTML = opts.map(function (o, i) { return '<div class="ci ' + o.cls + '" data-o="' + i + '"><span>' + esc(o.label) + '</span>' + (o.glyph ? icon(o.glyph) : '') + '</div>'; }).join('');
     this.root.appendChild(scrim); this.root.appendChild(menu);
@@ -2572,6 +2603,32 @@
   Deck.prototype.closeMenu = function () {
     if (this.menuEl) { this.root.removeChild(this.menuEl); this.root.removeChild(this.scrimEl); }
     this.menuEl = this.scrimEl = null;
+  };
+
+  // ----- how many columns and rows this page has: fewer cells, bigger apps
+  Deck.prototype.openGrid = function () {
+    var self = this, sh = el('div', 'gridsh'); this.closeGallery(); this.closeGrid();
+    each(['touchstart', 'touchmove', 'touchend', 'mousedown', 'click'], function (n) { sh.addEventListener(n, function (e) { e.stopPropagation(); }); });
+    this.gridEl = sh; this.root.appendChild(sh); this.fillGrid();
+  };
+  Deck.prototype.closeGrid = function () { var g = this.gridEl; this.gridEl = null; if (g && g.parentNode) g.parentNode.removeChild(g); };
+  Deck.prototype.fillGrid = function () {
+    var self = this, sh = this.gridEl, dev = this.device(), pg = dev.pages[this.page], now = PD.gridOf(this.kind, dev, pg), most = this.p.most, over = this.overflow.length;
+    function step(i, name) { return '<div class="gst"><span>' + name + '</span><b data-s="' + i + ',-1"' + (now[i] <= (i ? 1 : 2) ? ' class="off"' : '') + ' role="button" aria-label="Fewer ' + name + '">−</b><em class="num">' + now[i] + '</em><b data-s="' + i + ',1"' + (now[i] >= most[i] ? ' class="off"' : '') + ' role="button" aria-label="More ' + name + '">+</b></div>'; }
+    sh.innerHTML = '<div class="grw">' + PD.gridChoices(this.kind).map(function (c) { return '<span class="gch num' + (c[0] === now[0] && c[1] === now[1] ? ' on' : '') + '" role="button" data-g="' + c.join() + '">' + c.join('×') + '</span>'; }).join('') +
+      step(0, 'Columns') + step(1, 'Rows') + '</div><div class="grw"><span class="gch" data-all="1" role="button">Use on all pages</span>' +
+      (over ? '<span class="gch warn" data-over="1" role="button">' + over + (over > 1 ? ' don’t fit' : ' doesn’t fit') + ' · Move to a new page</span>' : '') + '<span class="gch go" data-x="1" role="button">Done</span></div>';
+    function set(g, all) { PD.setGrid(self.kind, dev, pg, g, all); self.commit(); self.fillGrid(); }
+    each(sh.querySelectorAll('.gch, .gst b'), function (n) {
+      onTap(n, function () {
+        var g = n.getAttribute('data-g'), s = n.getAttribute('data-s');
+        if (g) set(g.split(',').map(Number));
+        else if (s) { s = s.split(',').map(Number); var to = [now[0], now[1]]; to[s[0]] += s[1]; set(to); }
+        else if (n.getAttribute('data-all')) { set(now, true); self.toast('All pages are ' + now.join('×')); }
+        else if (n.getAttribute('data-over')) { PD.spill(dev, self.page, self.overflow); self.commit(); self.fillGrid(); self.toast('Moved to ' + dev.pages[self.page + 1].name); }
+        else self.closeGrid();
+      });
+    });
   };
 
   // ----- free dragging between cells (and across pages at the screen edge)
@@ -2609,7 +2666,7 @@
   Deck.prototype.dragToPage = function (dir) {
     var D = this.dragging, dev = this.device(), to = this.page + dir; if (!D) return;
     if (to < 0 || to >= dev.pages.length) return;
-    var g = this.geo, item = dev.pages[this.page].items.splice(D.idx, 1)[0];
+    var g = this.geos[to], item = dev.pages[this.page].items.splice(D.idx, 1)[0];
     delete item.pos;
     var ok = PD.addItem(dev.pages[to].items, item, g.cols, g.rows);
     if (!ok) dev.pages[this.page].items.splice(D.idx, 0, item);
@@ -2857,10 +2914,11 @@
     else if (kind === 'j') { var pj = find(PD.projects || [], function (x) { return x.path === rest; }); item = { t: 'project', path: rest, name: pj ? pj.name : rest.split('/').pop() }; }
     else { var a = PD.appByPath(rest); item = { t: 'app', path: rest, name: a ? a.name : '' }; }
     // This page, else the next one with room, else a new page: adding always works.
-    var g = this.geo, pages = this.device().pages, n = pages.length, to = -1, i;
-    for (i = 0; i < n && to < 0; i++) if (PD.addItem(pages[(this.page + i) % n].items, item, g.cols, g.rows)) to = (this.page + i) % n;
+    var g, pages = this.device().pages, n = pages.length, to = -1, i;
+    for (i = 0; i < n && to < 0; i++) if (g = this.geos[(this.page + i) % n], PD.addItem(pages[(this.page + i) % n].items, item, g.cols, g.rows)) to = (this.page + i) % n;
     if (to < 0) {
       var fresh = { id: PD.uid(), name: 'Page ' + (n + 1), icon: 'sparkles', shortcut: '', items: [] };
+      g = this.geometry(-1);
       if (!PD.addItem(fresh.items, item, g.cols, g.rows)) { this.toast('This is too large for this screen'); return; }
       to = pages.push(fresh) - 1;
     }

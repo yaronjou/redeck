@@ -126,6 +126,7 @@
   #opts { flex: none; display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
   .seg { display: inline-flex; background: var(--panel2); border-radius: 99px; padding: 2px; box-shadow: inset 0 0 0 .5px var(--line); }
   .seg button { white-space: nowrap; border: 0; background: transparent; padding: 5px 12px; border-radius: 99px; font-weight: 500; color: var(--muted); cursor: default; }
+  .own select { font: inherit; color: var(--text); background: var(--panel2); border: 0; border-radius: 7px; padding: 3px 4px; margin: 0 3px; }
   .seg button.on { background: var(--knob); color: #000; box-shadow: 0 1px 3px var(--shadow); }
   .chk { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px; background: var(--panel2); box-shadow: inset 0 0 0 .5px var(--line); font-weight: 500; color: var(--muted); cursor: default; }
   .chk.on { color: var(--text); }
@@ -294,7 +295,7 @@ const DEVICE_NAMES = { classic: 'iPhone 4S', phone: 'iPhone 17', tablet: 'iPad m
 let layout = null, kind = localStorage.getItem('cc-kind') || 'classic', pageIdx = 0, sel = null, deck = null, clients = {}, info = {};
 let pane = null, libTab = 'apps', history = [], shortcuts = [];
 const dev = () => layout.devices[kind];
-const grid = () => { const p = PD.PROFILES[kind]; return p.grid[dev().density] || p.grid.compact; };   // [cols, rows]
+const grid = (i = pageIdx) => PD.gridOf(kind, dev(), dev().pages[i]);   // [cols, rows]
 const page = () => dev().pages[pageIdx];
 
 // ---------- saving (debounced; decks pick the new layout up within ~2 s) ----------
@@ -343,11 +344,10 @@ function renderSide() {
       <div class="grow"><div class="nm">${DEVICE_NAMES[k]}</div><div class="st"><span class="dot ${st.ok ? 'ok' : ''}"></span>${PD.esc(st.text)}</div></div></div>`;
   }).join('');
   $('devs').querySelectorAll('.dev').forEach(d => d.onclick = () => { kind = d.dataset.k; localStorage.setItem('cc-kind', kind); pageIdx = 0; sel = null; pane = null; render(); });
-  const p = PD.PROFILES[kind], g = p.grid[dev().density] || p.grid.compact, cells = g[0] * g[1];
   $('pgCount').textContent = dev().pages.length;
   const at = $('pages').scrollTop; $('pages').innerHTML = '';
   dev().pages.forEach((pg, i) => {
-    const placed = PD.pack(pg.items, g[0], g[1]), used = placed.filter(x => !x.overflow).reduce((n, x) => n + x.w * x.h, 0), over = placed.filter(x => x.overflow).length;
+    const g = grid(i), cells = g[0] * g[1], placed = PD.pack(pg.items, g[0], g[1]), used = placed.filter(x => !x.overflow).reduce((n, x) => n + x.w * x.h, 0), over = placed.filter(x => x.overflow).length;
     const el = document.createElement('div');
     el.className = 'pg' + (i === pageIdx && !pane ? ' on' : ''); el.draggable = true;
     const cw = 54 / g[0], ch = 34 / g[1];
@@ -473,11 +473,15 @@ function renderPreview(again) {
   $('mText').textContent = st.ok ? `Mirroring ${DEVICE_NAMES[kind]} · landscape` : `${DEVICE_NAMES[kind]} · ${st.text.toLowerCase()} · preview uses live Mac data`;
   $('live').classList.toggle('on', st.ok && st.page === pageIdx);
   // device options
-  const d = dev(), g = PD.PROFILES[kind].grid;
-  $('opts').innerHTML = `<div class="seg" id="dens"><button data-v="comfortable" class="${d.density === 'comfortable' ? 'on' : ''}">Comfortable ${g.comfortable.join('×')}</button><button data-v="compact" class="${d.density !== 'comfortable' ? 'on' : ''}">Compact ${g.compact.join('×')}</button></div>
+  const d = dev(), g = grid(), most = PD.PROFILES[kind].most, same = c => c[0] === g[0] && c[1] === g[1];
+  $('opts').innerHTML = `<div class="seg" id="dens" title="Columns × rows of this page">${PD.gridChoices(kind).map(c => `<button data-v="${c}" class="${same(c) ? 'on' : ''}">${c.join('×')}</button>`).join('')}</div>
+    <span class="own" title="Choose your own columns and rows for this page">${[0, 1].map(i => `<select data-i="${i}" aria-label="${i ? 'Rows' : 'Columns'}">${Array.from({ length: most[i] - (i ? 0 : 1) }, (_, n) => n + (i ? 1 : 2)).map(n => `<option ${n === g[i] ? 'selected' : ''}>${n}</option>`).join('')}</select>`).join('×')}</span>
+    <button class="btn" id="gridAll">Use on all pages</button>
     <span class="chk ${d.labels !== false ? 'on' : ''}" id="labels"><i></i>App names</span>
     <span class="chk ${d.dock.on ? 'on' : ''}" id="dock"><i></i>Dock</span>`;
-  $('dens').querySelectorAll('button').forEach(b => b.onclick = () => change(() => { d.density = b.dataset.v; }));
+  $('dens').querySelectorAll('button').forEach(b => b.onclick = () => change(() => PD.setGrid(kind, d, page(), b.dataset.v.split(',').map(Number))));
+  $('opts').querySelectorAll('.own select').forEach(s => s.onchange = () => { const to = [...g]; to[s.dataset.i] = +s.value; change(() => PD.setGrid(kind, d, page(), to)); });
+  $('gridAll').onclick = () => { change(() => PD.setGrid(kind, d, page(), [...g], true)); toast(`All pages are ${g.join('×')}`); };
   $('labels').onclick = () => change(() => { d.labels = d.labels === false; });
   $('dock').onclick = () => change(() => { d.dock.on = !d.dock.on; });
   const warned = $('warn').offsetHeight;
@@ -504,10 +508,7 @@ function renderPreview(again) {
   if (over.length) {
     $('warn').innerHTML = `⚠︎ ${over.length} item${over.length > 1 ? 's don’t' : ' doesn’t'} fit on this page: ${over.map(i => PD.esc(itemName(page().items[i]))).join(', ')}<button class="btn" id="moveOver">Move to a new page</button>`;
     $('moveOver').onclick = () => change(() => {
-      const items = over.map(i => page().items[i]);
-      page().items = page().items.filter((_, i) => !over.includes(i));
-      dev().pages.splice(pageIdx + 1, 0, { id: PD.uid(), name: page().name + ' 2', icon: page().icon, shortcut: '', items });
-      pageIdx++;
+      PD.spill(dev(), pageIdx, over); pageIdx++;
     });
   }
   if (!again && $('warn').offsetHeight !== warned) renderPreview(true);   // the warning takes room too
@@ -590,8 +591,8 @@ function removeSel() { const l = selList(); if (!l) return; change(() => { l.spl
 function renderInspector() {
   const box = $('insp'), l = selList(), it = l && l[sel.i];
   if (!it) {
-    const p = PD.PROFILES[kind], g = p.grid[dev().density] || p.grid.compact;
-    box.innerHTML = `<h4>${DEVICE_NAMES[kind]}</h4><p>${g[0]} × ${g[1]} grid · each app takes one cell.</p>
+    const g = grid();
+    box.innerHTML = `<h4>${DEVICE_NAMES[kind]}</h4><p>${g[0]} × ${g[1]} grid on this page · each app takes one cell, so fewer cells make bigger apps.</p>
       <div class="empty"><b>Widget sizes</b><br>Small · 2×1, a glanceable strip<br>Bar · 4×1, full width<br>Medium · 2×2, a square<br>Large · 4×2, the full widget<br><br>
       <b>Tips</b><br>Click a library item to add it to the end of the page, or drag it onto a tile to put it before that tile.<br>Swipe pages on the device; ⌘Z undoes.</div>`;
     return;
@@ -619,7 +620,7 @@ function renderInspector() {
   }));
   if ($('mvP')) $('mvP').onchange = e => change(() => {
     const to = +e.target.value; if (to === pageIdx) return;
-    const [cols, rows] = grid(); l.splice(sel.i, 1); delete it.pos;
+    const [cols, rows] = grid(to); l.splice(sel.i, 1); delete it.pos;
     if (!PD.addItem(dev().pages[to].items, it, cols, rows)) { l.splice(sel.i, 0, it); toast('That page is full'); return; }
     pageIdx = to; sel = { zone: 'page', i: dev().pages[to].items.length - 1 };
   });
