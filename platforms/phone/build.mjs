@@ -7,6 +7,7 @@ if (process.argv.includes('--sync')) for (const f of ['deck.js', 'deck.css']) fs
 
 let js = read('core/deck.js');
 const patches = [
+  ['Calendar is off', 'No calendar yet'],
   ["    var m = /k=([a-z0-9]+)/.exec(location.hash);\n    api.token = m ? m[1] : store('token');\n    if (m) store('token', api.token);\n", ''],   // client.js keeps the code
   ["mac:           { label: 'Mac Performance'", "mac:           { label: 'Performance'"],
   ["label: 'Mute Mac Mic'", "label: 'Mute Microphone'"],
@@ -16,7 +17,7 @@ const patches = [
   ["'Mac asleep · tap to wake'", "'Asleep · tap to wake'"],
   ["The Mac did not switch", "The computer did not switch"],
   ["'Allow PhoneDeck in Privacy & Security → Accessibility'", "'Allow it on the computer first'"],
-  ["Allow PhoneDeck in Privacy &amp; Security", "Allow it on the computer first"],
+  ["Allow PhoneDeck in Privacy &amp; Security", "Set it up in Redeck on the computer"],
 ];
 for (const [a, b] of patches) { if (js.split(a).length !== 2) throw new Error('The core changed, check this patch: ' + a); js = js.replace(a, b); }
 js = js.replace(/\b(the|your|this|on) Mac\b/g, (_, w) => w === 'on' ? 'on the computer' : w + ' computer').replace(/\bYour Mac\b/g, 'Your computer');

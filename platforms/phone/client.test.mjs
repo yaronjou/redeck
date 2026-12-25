@@ -18,6 +18,10 @@ test('what the computer cannot do is hidden and comes back when saving', () => {
   assert.ok(!names(shown).includes('focus')); assert.ok(names(shown).includes('calendar'), 'setup is shown, not hidden');
   assert.deepEqual(names(plain(c.unfit(shown))).sort(), names(L).sort());
 });
+test('a page that keeps only apps from other pages disappears too, whole', () => {
+  const pc = computer('mac'), L = pc.layout(), f = { ...pc.features }; for (const n of ['mixer', 'volume', 'outputs', 'micmute']) delete f[n];
+  const c = load(f), shown = plain(c.fit(L)); assert.ok(!shown.devices.phone.pages.some(p => p.id === 'audio')); assert.deepEqual(names(plain(c.unfit(shown))).sort(), names(L).sort());
+});
 test('a page with nothing left disappears and is saved again', () => {
   const pc = computer('mac'), L = pc.layout(), { sessions, usage, ...rest } = pc.features, c = load(rest), shown = plain(c.fit(L));
   assert.ok(!shown.devices.phone.pages.some(p => p.id === 'ai')); assert.deepEqual(plain(c.unfit(shown)).devices.phone.pages.map(p => p.id), L.devices.phone.pages.map(p => p.id));

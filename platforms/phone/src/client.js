@@ -51,8 +51,11 @@
         if (gone.length) { hidden[kind + '/' + p.id] = gone; keep.sort(byPlace); keep.forEach(function (x) { delete x.pos; }); }
         p.items = keep; return p;
       });
-      var pages = dev.pages.filter(function (p) { return p.items.length; });
-      hidden[kind] = dev.pages.map(function (p, i) { return { i: i, p: p }; }).filter(function (x) { return !x.p.items.length; });
+      // A page that lost its widgets and keeps only apps that are on another page too has nothing left to say.
+      var bare = function (p) { return !p.items.length || (hidden[kind + '/' + p.id] || []).some(function (x) { return x.t === 'w'; }) && p.items.every(function (x) {
+        return x.t === 'app' && dev.pages.some(function (o) { return o !== p && o.items.some(function (y) { return y.path === x.path; }); }); }); };
+      var pages = dev.pages.filter(function (p) { return !bare(p); });
+      hidden[kind] = dev.pages.map(function (p, i) { return { i: i, p: p }; }).filter(function (x) { return bare(x.p); });
       dev.pages = pages.length ? pages : dev.pages.slice(0, 1);
     }
     return L;

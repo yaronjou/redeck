@@ -52,12 +52,14 @@ internal sealed class Apps
     private static byte[]? Draw(string path)
     {
         Native.SHCreateItemFromParsingName(path, 0, typeof(Native.IShellItemImageFactory).GUID, out var o);
-        const int px = 256; if (((Native.IShellItemImageFactory)o).GetImage(new() { W = px, H = px }, 0x4 /* the icon, no thumbnail */, out var bitmap) != 0) return null;
+        const int px = 256, art = 212, edge = (px - art) / 2;   // Windows icons fill their square; the phone's keys want some air around them
+        if (((Native.IShellItemImageFactory)o).GetImage(new() { W = art, H = art }, 0x4 /* the icon, no thumbnail */, out var bitmap) != 0) return null;
         var dc = Native.GetDC(0);
         try
         {
-            var h = new Native.BitmapHeader { Size = Marshal.SizeOf<Native.BitmapHeader>(), Width = px, Height = -px, Planes = 1, Bits = 32 }; var bits = new byte[px * px * 4];
-            if (Native.GetDIBits(dc, bitmap, 0, px, bits, ref h, 0) == 0) return null;
+            var h = new Native.BitmapHeader { Size = Marshal.SizeOf<Native.BitmapHeader>(), Width = art, Height = -art, Planes = 1, Bits = 32 }; var small = new byte[art * art * 4]; var bits = new byte[px * px * 4];
+            if (Native.GetDIBits(dc, bitmap, 0, art, small, ref h, 0) == 0) return null;
+            for (var y = 0; y < art; y++) Buffer.BlockCopy(small, y * art * 4, bits, ((y + edge) * px + edge) * 4, art * 4);
             var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(px, px, 96, 96, PixelFormats.Pbgra32, null, bits, px * 4))); using var m = new MemoryStream(); enc.Save(m); return m.ToArray();
         }
         finally { Native.ReleaseDC(0, dc); Native.DeleteObject(bitmap); }
