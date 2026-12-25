@@ -31,7 +31,8 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
     private JsonObject Ask()
     {
         var f = new JsonObject(); void On(string n, bool there = true, string? setup = null) { if (there) f[n] = setup is null ? new JsonObject { ["state"] = "on" } : new JsonObject { ["state"] = "setup", ["reason"] = setup }; }
-        foreach (var n in new[] { "apps", "dark", "awake", "display", "windows", "screenshot", "timer", "status", "volume", "outputs", "mixer" }) On(n);
+        foreach (var n in new[] { "apps", "dark", "awake", "display", "windows", "screenshot", "timer", "status" }) On(n);
+        var hears = Sound.Volume() is not null; foreach (var n in new[] { "volume", "outputs", "mixer" }) On(n, hears);   // a computer without any speaker
         On("music", music?.Problem is null); On("micmute", Sound.MicMuted() is not null); On("brightness", screen.Brightness is not null); On("meeting", apps.All().Values.Any(v => v.StartsWith("Microsoft Teams")));
         On("calendar", true, Calendar.Working ? null : Calendar.Problem ?? "Set up a calendar on the computer"); On("sessions", claude.Installed); On("usage", claude.Installed); On("approvals", claude.Installed);
         return f;
