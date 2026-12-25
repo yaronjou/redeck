@@ -1,0 +1,44 @@
+// node windows/try.mjs "<address from the QR code>" [results folder]: pairs with a running Redeck and tries every feature once, the way a phone does.
+// It changes things on that computer (volume, dark mode, windows, opens Notepad) and puts back what it can. Made for the automatic test on an empty Windows machine.
+import fs from 'node:fs';
+import https from 'node:https';
+import path from 'node:path';
+
+const link = new URL(process.argv[2]), out = process.argv[3] || '.', port = +link.port - 1, secret = link.hash.replace('#pair=', '');
+const ca = Buffer.from(await (await fetch(`${link.origin}/redeck.crt`)).arrayBuffer()), pem = `-----BEGIN CERTIFICATE-----\n${ca.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`;
+let token = '', bad = 0; const wait = ms => new Promise(r => setTimeout(r, ms));
+function call(m, p, body) {
+  return new Promise((done, fail) => {
+    const data = body && JSON.stringify(body), r = https.request({ host: link.hostname, port, method: m, path: '/v1' + p, ca: pem, timeout: 25000, headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(data && { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }) } }, res => {
+      const parts = []; res.on('data', c => parts.push(c)); res.on('end', () => { const b = Buffer.concat(parts); let j; try { j = JSON.parse(b); } catch {} done({ s: res.statusCode, j, b }); });
+    });
+    r.on('error', fail); r.on('timeout', () => r.destroy(new Error('no answer'))); r.end(data);
+  });
+}
+async function step(name, must, work) {
+  const t = Date.now(); let ok = false, say = ''; try { const r = await work(); ok = r === true || (Array.isArray(r) && r[0]); say = Array.isArray(r) ? r[1] : ''; } catch (e) { say = e.message; }
+  if (!ok && must) bad++; console.log(`${ok ? 'ok  ' : must ? 'FAIL' : 'no  '} ${name.padEnd(28)} ${say ?? ''} (${Date.now() - t} ms)`);
+}
+const state = async () => (await call('GET', '/state')).j, press = (cmd, value) => call('POST', '/control', { cmd, ...(value !== undefined && { value }) });
+
+await step('pairs with the code', true, async () => { const r = await call('POST', '/pair', { secret, name: 'Test', model: 'Test' }); token = r.j.token || ''; return [r.s === 200, r.j.error?.code]; });
+if (!token) process.exit(1);
+let info, apps = [];
+await step('says what it can do', true, async () => { info = (await call('GET', '/info')).j; return [!!info.features.apps, Object.entries(info.features).map(([k, v]) => k + (v.state === 'on' ? '' : ':' + v.state)).join(' ')]; });
+await step('is not seen as locked', true, async () => { const s = await state(); return [s.locked === false, `locked=${s.locked}`]; });
+await step('state is quick', false, async () => { const t = Date.now(); for (let i = 0; i < 5; i++) await state(); return [Date.now() - t < 2500, `${Math.round((Date.now() - t) / 5)} ms each`]; });
+await step('lists apps', true, async () => { apps = (await call('GET', '/apps')).j.all; return [apps.length > 5, `${apps.length} apps`]; });
+await step('draws icons', true, async () => { let n = 0; for (const a of apps.slice(0, 15)) { const r = await call('GET', '/icon?id=' + encodeURIComponent(a.id)); if (r.s === 200 && r.b.subarray(1, 4).toString() === 'PNG') { if (!n++) fs.writeFileSync(path.join(out, 'icon.png'), r.b); } } return [n > 10, `${n} of ${Math.min(15, apps.length)}`]; });
+await step('makes a first layout', true, async () => { const l = (await call('GET', '/layout')).j; return [l.devices.phone.pages.length >= 4, l.devices.phone.pages.map(p => `${p.name} ${p.items.length}`).join(', ')]; });
+await step('refuses an unknown program', true, async () => (await call('POST', '/launch', { id: 'C:\\Windows\\System32\\cmd.exe' })).s === 404);
+await step('opens an app', false, async () => { const a = apps.find(x => /^(notepad|wordpad|paint|calculator|file explorer)$/i.test(x.name)); if (!a) return [false, 'none of the usual ones']; const r = await call('POST', '/launch', { id: a.id }); await wait(4000); return [r.s === 200, a.name]; });
+await step('fills the front window', false, async () => { const r = await press('fill'); return [r.j.ok, r.j.error]; });
+await step('puts two windows side by side', false, async () => { const r = await press('leftright'); await wait(800); return [r.j.ok, r.j.error]; });
+await step('dark mode and back', true, async () => { const was = (await state()).dark; await press('dark'); const now = (await state()).dark; await press('dark'); return [was !== now && (await state()).dark === was, `${was} > ${now}`]; });
+await step('keep awake and back', true, async () => { await press('awake'); const on = (await state()).controls.awake; await press('awake'); return on && !(await state()).controls.awake; });
+await step('volume', false, async () => { if (info.features.volume?.state !== 'on') return [false, 'absent']; const was = (await state()).controls.volume; if (was === undefined) return [false, 'no sound device']; await press('volume', 0.3); const now = (await state()).controls.volume; await press('volume', was); return [Math.abs(now - .3) < .02, `${now}`]; });
+for (const p of ['mixer', 'outputs', 'sessions', 'usage', 'music?v=-1']) await step(`answers ${p.split('?')[0]}`, false, async () => { const r = await call('GET', '/' + p); return [r.s === 200, r.j?.error?.code]; });
+await step('timer', true, async () => { await call('POST', '/timer', { do: 'start', minutes: 5 }); const t = (await state()).timer; await call('POST', '/timer', { do: 'stop' }); return [t.state === 'running' && t.left > 290 && (await state()).timer === null, t.state]; });
+await step('layout is saved', true, async () => { const l = (await call('GET', '/layout')).j; l.accent = '#112233'; await call('PUT', '/layout', l); return (await call('GET', '/layout')).j.accent === '#112233'; });
+fs.writeFileSync(path.join(out, 'page.txt'), `https://${link.hostname}:${port}/?device=phone#k=${token}`);   // for the pictures of the page; the machine is thrown away afterwards
+console.log(bad ? `${bad} must-have steps failed` : 'All must-have steps work'); process.exitCode = bad ? 1 : 0;

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><RootNamespace>Redeck</RootNamespace><AssemblyName>Redeck.Core</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Ical.Net" Version="5.2.4" />
+    <EmbeddedResource Include="../../protocol/v1.json" LogicalName="v1.json" />
+    <EmbeddedResource Include="../../phone/dist/*" LogicalName="web/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

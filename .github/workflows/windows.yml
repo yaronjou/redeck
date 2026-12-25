@@ -1,0 +1,41 @@
+# Belongs in .github/workflows at the top of the repository; this folder is platforms/ there.
+name: Windows
+on: { workflow_dispatch: {}, push: { branches: [platforms] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults: { run: { shell: bash, working-directory: platforms } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - name: Tests without Windows parts
+        run: windows/build.sh test
+      - name: Build Redeck.exe
+        run: windows/build.sh
+      - name: Check every part that reads
+        shell: pwsh
+        run: |
+          mkdir results | Out-Null
+          Start-Process windows/build/Redeck.exe '--check','quiet' -Wait
+          Copy-Item "$env:LOCALAPPDATA/Redeck/check.txt" results/; Get-Content results/check.txt
+      - name: Open it, read the code from the screen and act like a phone
+        shell: pwsh
+        run: |
+          pip install --quiet opencv-python-headless
+          function Shot($name) { Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save("$PWD/results/$name.png") }
+          Start-Process windows/build/Redeck.exe; Start-Sleep 10; Shot '1-add-phone'
+          $link = python -c "import cv2; print(cv2.QRCodeDetector().detectAndDecode(cv2.imread('results/1-add-phone.png'))[0])"
+          if (-not $link) { Get-Content "$env:LOCALAPPDATA/Redeck/log.txt" -ErrorAction SilentlyContinue; throw 'No code was found on the screen' }
+          node windows/try.mjs $link results | Tee-Object results/try.txt; $code = $LASTEXITCODE; Shot '2-after'
+          $page = Get-Content results/page.txt; Remove-Item results/page.txt
+          foreach ($n in 0..4) { & "${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe" --headless=new --ignore-certificate-errors --user-data-dir="$env:TEMP/edge$n" --window-size=844,390 --force-device-scale-factor=2 --virtual-time-budget=8000 --screenshot="$PWD/results/page-$n.png" $page.Replace('?device', "?page=$n&device") | Out-Null }
+          Get-Content "$env:LOCALAPPDATA/Redeck/log.txt" -ErrorAction SilentlyContinue | Tee-Object results/log.txt
+          exit $code
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: results, path: platforms/results, retention-days: 7 }
