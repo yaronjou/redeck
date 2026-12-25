@@ -200,6 +200,20 @@ let webRoot = Bundle.module.url(forResource: "web", withExtension: nil)!
 
 func macLocked() -> Bool { (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false }
 
+/// What a deck may ask for while this Mac is locked: the clock, the music and what the page needs to load. The phone may be
+/// in somebody else's hands then, so everything not named here is refused, routes added later included.
+func allowedWhileLocked(_ method: String, _ path: String, _ p: [String: String]) -> Bool {
+    switch (method, path) {
+    case ("GET", "/info"), ("GET", "/stats"), ("GET", "/music"), ("GET", "/artwork"), ("GET", "/layout"), ("GET", "/launcher"), ("GET", "/icon"): return true
+    case ("POST", "/media"): return p["cmd"] != "open"
+    case ("POST", "/control"): return ["volume", "wake"].contains(p["cmd"] ?? "")
+    case ("POST", "/approval"), ("GET", "/approval"), ("POST", "/notify"), ("POST", "/mcp"), ("POST", "/clientlog"): return true   // from this Mac's own scripts; approvals and Hey Claude check the lock themselves
+    default: return false
+    }
+}
+/// The parts of /stats that a locked Mac still sends. No notifications, badges, calendar, meetings or Claude.
+let statsWhileLocked: Set<String> = ["mac", "layout", "music", "dark", "asleep", "locked", "now", "zone", "timer"]
+
 let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
     // Static shell is public so the home-screen bookmark loads; everything else needs the token.
     // Public: the iPhone downloads this once and trusts it, so HTTPS (camera/mic/speech) works.
@@ -260,6 +274,8 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
     }
     guard req.query["k"] == token else { return conn.respond(403, text: "bad token") }
     let p = req.params
+    let locked = macLocked()
+    if locked, !allowedWhileLocked(req.method, req.path, p) { return conn.respond(423, "application/json", Data(#"{"ok":false,"error":"locked"}"#.utf8)) }
 
     switch (req.method, req.path) {
     case ("GET", "/info"):
@@ -324,6 +340,14 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
             snap["agenda"] = agenda.snapshot()
         }
         if let t = clockTimer.snapshot { snap["timer"] = t }   // last: the parts above can take a while, and this one counts
+        if locked {
+            let seq = (snap["notes"] as? [String: Any])?["seq"] ?? 0, volume = (snap["controls"] as? [String: Any])?["volume"]
+            snap = snap.filter { statsWhileLocked.contains($0.key) }
+            snap["locked"] = true
+            snap["notes"] = ["seq": seq, "items": [], "badges": [String: String](), "access": "ok"] as [String: Any]
+            snap["agenda"] = ["status": "ok", "events": []] as [String: Any]
+            if let volume { snap["controls"] = ["volume": volume] }
+        }
         conn.respondJSON(snap)
     case ("GET", "/projects"):
         DispatchQueue.global().async {

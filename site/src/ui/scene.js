@@ -82,7 +82,7 @@ export function createScene(host, { screen, plate = false, still = false, onFail
     };
     const x = p.width / 2, V = (a, b, c) => new THREE.Vector3(a, b, c);
     mk(V(-x, -20, -2), V(x, -20, -2), `${p.width.toFixed(0)} mm`);
-    mk(V(x + 26, 0, -2), V(x + 26, p.depth, -2), `${p.depth.toFixed(0)} mm`, 0.12);
+    mk(V(x + 15, 0, -2), V(x + 15, p.depth, -2), `${p.depth.toFixed(0)} mm`, 0.12);
     mk(V(-x - 14, p.depth - 40, -2), V(-x - 14, p.depth - 40, p.height), `${p.height.toFixed(0)} mm`);
   }
   function clear(g) { g.traverse((o) => { if (o.geometry && !o.userData.keep) o.geometry.dispose(); }); g.clear(); }

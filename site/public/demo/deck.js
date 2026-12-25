@@ -1628,7 +1628,8 @@
     var fresh = find((ccNow.data || {}).sessions || [], function (x) { return ccKind(x) === 'done' && Date.now() + macTime.skew - x.finished < 6e5; });
     function shows(w) { return !!find(items, function (it) { return it.t === 'w' && it.w === w; }); }
     function go(w) { return function () { each(self.device().pages, function (pg, i) { if (find(pg.items, function (it) { return it.w === w && (it.s === 'x' || it.s === 'n'); })) self.goTo(i); }); }; }
-    if (!this.opts.edit && !d.mac) h = '<span class="mk warn">' + icon(MARK.warn) + '</span>Not connected';
+    if (this.isLocked) h = '<span class="mk">' + icon('<g fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>') + '</span>Mac locked';
+    else if (!this.opts.edit && !d.mac) h = '<span class="mk warn">' + icon(MARK.warn) + '</span>Not connected';
     else if (timer.state && !this.tfEl && !shows('timer')) { h = '<span class="mk warn tm">' + icon(G.timer) + '</span><span class="num">' + mmss(timer.shown()) + '</span>'; run = function () { self.tfAway = false; self.timerScreen(true); }; }
     else if (c.waiting) { h = mark2('wait') + c.waiting + (c.waiting > 1 ? ' need you' : ' needs you'); run = go('claudecode'); }
     else if (c.ask) { h = mark2('ask') + c.ask + (c.ask > 1 ? ' questions' : ' question'); run = go('claudecode');
@@ -2069,7 +2070,18 @@
 
   Deck.prototype.device = function () { return this.layout.devices[this.kind]; };
 
+  // While the Mac is locked the deck has one page: the music and its volume. The full layout waits in openLayout.
+  function lockLayout(layout, kind) {
+    var L = {}, at = kind === 'tablet' ? [[2, 1], [2, 3]] : kind === 'phone' ? [[1, 0], [1, 2]] : [[0, 0], [0, 2]], k;
+    for (k in layout) L[k] = layout[k];
+    L.devices = {}; for (k in layout.devices) L.devices[k] = layout.devices[k];
+    L.devices[kind] = { density: 'comfortable', labels: true, dock: { on: false, items: [] }, pages: [{ id: 'locked', name: 'Music', icon: 'music', shortcut: '',
+      items: [{ t: 'w', w: 'music', s: 'l', pos: at[0] }, { t: 'w', w: 'volume', s: 'w', pos: at[1] }] }] };
+    return L;
+  }
+
   Deck.prototype.setLayout = function (layout, W, H) {
+    if (this.isLocked) { this.openLayout = layout; layout = lockLayout(layout, this.kind); }
     this.layout = layout;
     if (W) { this.W = W; this.H = H; }
     var dev = this.device();
@@ -2084,7 +2096,7 @@
     var night = t === 'night' || (t === 'auto' && (PD.data.dark === undefined ? true : PD.data.dark));
     var cls = 'pd pd-' + this.kind + (night ? ' night' : ' day') + ' wp-' + (L.wallpaper || 'aurora') +
       (this.p.fx && PD.modern ? ' fx' : '') + (L.glass === false ? ' noglass' : '') +
-      (this.device().labels === false ? ' nolabels' : '') + (this.opts.edit ? ' edit' : '') + (this.arranging ? ' jiggle' : '') + (this.dimmed ? ' dimmed' : '') + (this.mini ? ' mini' : '') + (this.apEl && this.kind === 'phone' ? ' asking' : '');
+      (this.device().labels === false ? ' nolabels' : '') + (this.opts.edit ? ' edit' : '') + (this.arranging ? ' jiggle' : '') + (this.dimmed ? ' dimmed' : '') + (this.isLocked ? ' locked' : '') + (this.mini ? ' mini' : '') + (this.apEl && this.kind === 'phone' ? ' asking' : '');
     if (this.root.className !== cls) this.root.className = cls;
     if (this.kind === 'phone') this.wall(PD.data);
     this.root.style.setProperty('--accent', L.accent || '#0091FF');
@@ -2157,7 +2169,7 @@
     this.pages = [];
     this.overflow = [];
     each(dev.pages, function (pg, i) {
-      var pe = el('div', 'page'); if (g.ch < 72) pe.setAttribute('data-tight', ''); px(pe, { left: i * self.W, width: self.W, top: bleed, height: g.areaH }); pe.style.fontSize = g.fs + 'px';
+      var pe = el('div', 'page'); if (g.ch < 72) pe.setAttribute('data-tight', ''); px(pe, { left: i * self.W + (self.isLocked && phone ? (g.cw + g.gap) / 2 : 0), width: self.W, top: bleed, height: g.areaH }); pe.style.fontSize = g.fs + 'px';
       pe.style.setProperty('--r', g.r + 'px');
       track.appendChild(pe);
       var placed = PD.pack(pg.items, g.cols, g.rows), live = [];
@@ -2448,7 +2460,7 @@
 
   Deck.prototype.arrange = function (on) {
     on = !!on;
-    if (!!this.arranging === on) return;
+    if (!!this.arranging === on || on && this.isLocked) return;
     this.arranging = on;
     this.closeMenu(); this.closeGallery();
     this.theme();
@@ -2508,6 +2520,7 @@
 
   // ----- context menu (long-press)
   Deck.prototype.openMenu = function (node, zone, idx, it, run, hold) {
+    if (this.isLocked) return;   // the locked page is not the saved layout
     var self = this, s = this.scale || 1, rr = this.root.getBoundingClientRect(), nr = node.getBoundingClientRect();
     this.closeMenu();
     var scrim = el('div', 'ctx-scrim'), menu = el('div', 'ctx'), opts = [];
@@ -2960,8 +2973,15 @@
   Deck.prototype.lockState = function (on) {
     if (on === !!this.isLocked) return;
     this.isLocked = on;
-    if (on) { this.closeTalk(); this.waClose(); if (!this.restMode && !(this.tfEl && timer.state)) this.rest('clock'); }
-    else { this.touched = Date.now(); this.rest(null); }
+    if (on) {
+      this.closeTalk(); this.waClose(); if (this.sdEl) this.soundSheet(); this.arranging = this.dragging = false;
+      this.openPage = this.page; this.page = 0; this.rest(null); this.tfEl = null;
+      this.setLayout(this.layout); this.rest('clock');
+    } else {
+      this.rest(null); this.page = this.openPage || 0; this.touched = Date.now();
+      this.setLayout(this.openLayout || this.layout); this.openLayout = null;
+      if (this.pendingReload && this.opts.reload) { this.pendingReload = false; this.opts.reload(); }
+    }
   };
   // ---------- Claude Code asks for permission: the whole request, Allow once or Deny. It also goes away when it was answered on the Mac.
   Deck.prototype.approvals = function (list) {

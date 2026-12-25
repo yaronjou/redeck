@@ -15,6 +15,7 @@ const patches = [
   ["'Mac microphone muted' : 'Mac microphone on'", "'Microphone muted' : 'Microphone on'"],
   ["'The Mac stays on'], rest: ['Screen Off', 'This iPhone']", "'It stays on'], rest: ['Screen Off', 'This phone']"],
   ["'Mac asleep · tap to wake'", "'Asleep · tap to wake'"],
+  ["</g>') + '</span>Mac locked'", "</g>') + '</span>Locked'"],
   ["The Mac did not switch", "The computer did not switch"],
   ["'Allow Redeck in Privacy & Security → Accessibility'", "'Allow it on the computer first'"],
   ["Allow Redeck in Privacy &amp; Security", "Set it up in Redeck on the computer"],

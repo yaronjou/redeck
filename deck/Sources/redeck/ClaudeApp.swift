@@ -75,5 +75,5 @@ enum ClaudeApp {
         for a in [kAXTitleAttribute, kAXDescriptionAttribute] { if let t = get(e, a) as? String, !t.isEmpty { return t } }
         return all(e) { get($0, kAXRoleAttribute) as? String == kAXStaticTextRole }.compactMap { get($0, kAXValueAttribute) as? String }.joined(separator: " ")
     }
-    private static func all(_ e: AXUIElement, _ ok: (AXUIElement) -> Bool) -> [AXUIElement] { (ok(e) ? [e] : []) + (get(e, kAXChildrenAttribute) as? [AXUIElement] ?? []).flatMap { all($0, ok) } }
+    private static func all(_ e: AXUIElement, _ ok: (AXUIElement) -> Bool) -> [AXUIElement] { AXTree.all(e, ok) }
 }

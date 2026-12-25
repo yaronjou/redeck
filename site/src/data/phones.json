@@ -3064,6 +3064,753 @@
     62.58
    ],
    "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-18-pro-max.pdf"
+  },
+  {
+   "id": "galaxy-s25-fe",
+   "brand": "Samsung",
+   "name": "Galaxy S25 FE",
+   "len": 161.35,
+   "wid": 76.65,
+   "thk": 7.44,
+   "corner": [
+    [
+     0.0,
+     10.25
+    ],
+    [
+     0.11,
+     8.52
+    ],
+    [
+     0.44,
+     6.81
+    ],
+    [
+     1.04,
+     5.19
+    ],
+    [
+     1.91,
+     3.71
+    ],
+    [
+     3.04,
+     2.44
+    ],
+    [
+     4.42,
+     1.44
+    ],
+    [
+     5.98,
+     0.71
+    ],
+    [
+     7.66,
+     0.25
+    ],
+    [
+     9.38,
+     0.03
+    ],
+    [
+     11.1,
+     0
+    ]
+   ],
+   "activeLen": 155.37,
+   "activeWid": 71.71,
+   "insetEnd": 2.47,
+   "sideBtnC": 63.57,
+   "sideBtnHalf": 5.5,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.81,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 38.57,
+     "half": 10.0,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.59,
+   "connector": "usb-c",
+   "camTop0": 5.74,
+   "camTop1": 54.71,
+   "camSide0": 5.74,
+   "camSide1": 21.04,
+   "camLensH": 2.47,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    29.92,
+    61.22
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/us/meet-samsung-galaxy-s25-fe-gateway-galaxy-ai-flagship-essentials/"
+  },
+  {
+   "id": "galaxy-s25",
+   "brand": "Samsung",
+   "name": "Galaxy S25",
+   "len": 146.94,
+   "wid": 70.46,
+   "thk": 7.25,
+   "corner": [
+    [
+     0.0,
+     10.25
+    ],
+    [
+     0.05,
+     8.48
+    ],
+    [
+     0.29,
+     6.71
+    ],
+    [
+     0.85,
+     5.04
+    ],
+    [
+     1.71,
+     3.53
+    ],
+    [
+     2.86,
+     2.25
+    ],
+    [
+     4.26,
+     1.24
+    ],
+    [
+     5.85,
+     0.53
+    ],
+    [
+     7.59,
+     0.13
+    ],
+    [
+     9.37,
+     0.01
+    ],
+    [
+     11.1,
+     0.0
+    ]
+   ],
+   "activeLen": 142.04,
+   "activeWid": 65.56,
+   "insetEnd": 2.45,
+   "sideBtnC": 61.69,
+   "sideBtnHalf": 5.5,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.85,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 36.69,
+     "half": 10.0,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.44,
+   "connector": "usb-c",
+   "camTop0": 5.32,
+   "camTop1": 52.0,
+   "camSide0": 5.32,
+   "camSide1": 19.88,
+   "camLensH": 1.84,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    27.47,
+    57.13
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/"
+  },
+  {
+   "id": "galaxy-s25-plus",
+   "brand": "Samsung",
+   "name": "Galaxy S25+",
+   "len": 158.44,
+   "wid": 75.79,
+   "thk": 7.35,
+   "corner": [
+    [
+     0.0,
+     11.92
+    ],
+    [
+     0.01,
+     10.25
+    ],
+    [
+     0.12,
+     8.52
+    ],
+    [
+     0.45,
+     6.81
+    ],
+    [
+     1.04,
+     5.19
+    ],
+    [
+     1.92,
+     3.72
+    ],
+    [
+     3.06,
+     2.45
+    ],
+    [
+     4.43,
+     1.45
+    ],
+    [
+     5.99,
+     0.71
+    ],
+    [
+     7.66,
+     0.25
+    ],
+    [
+     9.39,
+     0.05
+    ],
+    [
+     11.1,
+     0
+    ]
+   ],
+   "activeLen": 153.5,
+   "activeWid": 70.85,
+   "insetEnd": 2.47,
+   "sideBtnC": 63.39,
+   "sideBtnHalf": 5.5,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.92,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 38.39,
+     "half": 10.0,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.52,
+   "connector": "usb-c",
+   "camTop0": 5.21,
+   "camTop1": 54.59,
+   "camSide0": 5.22,
+   "camSide1": 20.64,
+   "camLensH": 1.84,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    30.11,
+    59.79
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/"
+  },
+  {
+   "id": "galaxy-s25-edge",
+   "brand": "Samsung",
+   "name": "Galaxy S25 Edge",
+   "len": 158.24,
+   "wid": 75.59,
+   "thk": 5.85,
+   "corner": [
+    [
+     0.0,
+     10.25
+    ],
+    [
+     0.01,
+     8.46
+    ],
+    [
+     0.15,
+     6.61
+    ],
+    [
+     0.61,
+     4.85
+    ],
+    [
+     1.43,
+     3.28
+    ],
+    [
+     2.58,
+     1.97
+    ],
+    [
+     4.03,
+     0.97
+    ],
+    [
+     5.71,
+     0.33
+    ],
+    [
+     7.53,
+     0.04
+    ],
+    [
+     9.36,
+     0
+    ]
+   ],
+   "activeLen": 153.5,
+   "activeWid": 70.85,
+   "insetEnd": 2.37,
+   "sideBtnC": 61.62,
+   "sideBtnHalf": 5.5,
+   "sideBtnProud": 0.45,
+   "btnZ": 2.85,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 36.62,
+     "half": 10.0,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 2.64,
+   "connector": "usb-c",
+   "camTop0": 4.08,
+   "camTop1": 51.94,
+   "camSide0": 4.08,
+   "camSide1": 24.72,
+   "camLensH": 4.2,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    30.29,
+    59.57
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/global/meet-the-samsung-galaxy-s25-edge-an-engineering-marvel-of-new-slim-hardware-innovation"
+  },
+  {
+   "id": "galaxy-s25-ultra",
+   "brand": "Samsung",
+   "name": "Galaxy S25 Ultra",
+   "len": 162.83,
+   "wid": 77.65,
+   "thk": 8.25,
+   "corner": [
+    [
+     0.0,
+     6.51
+    ],
+    [
+     0.12,
+     4.47
+    ],
+    [
+     0.72,
+     2.64
+    ],
+    [
+     1.88,
+     1.24
+    ],
+    [
+     3.51,
+     0.34
+    ],
+    [
+     5.48,
+     0.02
+    ],
+    [
+     7.5,
+     0.0
+    ]
+   ],
+   "activeLen": 158.19,
+   "activeWid": 73.01,
+   "insetEnd": 2.32,
+   "sideBtnC": 67.4,
+   "sideBtnHalf": 5.8,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.33,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 41.6,
+     "half": 10.5,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 4.14,
+   "connector": "usb-c",
+   "camTop0": 6.01,
+   "camTop1": 58.86,
+   "camSide0": 6.0,
+   "camSide1": 35.64,
+   "camLensH": 2.44,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    17.2,
+    47.39
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/",
+   "endBump": [
+    3.33,
+    9.35,
+    0.33
+   ]
+  },
+  {
+   "id": "galaxy-s26-fe",
+   "brand": "Samsung",
+   "name": "Galaxy S26 FE",
+   "len": 161.65,
+   "wid": 76.95,
+   "thk": 7.47,
+   "corner": [
+    [
+     0,
+     11.92
+    ],
+    [
+     0.01,
+     10.25
+    ],
+    [
+     0.14,
+     8.53
+    ],
+    [
+     0.48,
+     6.83
+    ],
+    [
+     1.08,
+     5.22
+    ],
+    [
+     1.97,
+     3.76
+    ],
+    [
+     3.1,
+     2.5
+    ],
+    [
+     4.47,
+     1.49
+    ],
+    [
+     6.01,
+     0.75
+    ],
+    [
+     7.68,
+     0.28
+    ],
+    [
+     9.4,
+     0.06
+    ],
+    [
+     11.1,
+     0.0
+    ]
+   ],
+   "activeLen": 155.37,
+   "activeWid": 71.71,
+   "insetEnd": 2.62,
+   "sideBtnC": 64.43,
+   "sideBtnHalf": 6.68,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.72,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 38.25,
+     "half": 10.0,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.59,
+   "connector": "usb-c",
+   "camTop0": 3.19,
+   "camTop1": 57.16,
+   "camSide0": 3.19,
+   "camSide1": 23.49,
+   "camLensH": 2.35,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    34.08,
+    61.37
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/global/samsung-galaxy-s26-fe-delivering-the-latest-flagship-experience-focused-on-what-matters-most"
+  },
+  {
+   "id": "galaxy-s26",
+   "brand": "Samsung",
+   "name": "Galaxy S26",
+   "len": 149.55,
+   "wid": 71.68,
+   "thk": 7.24,
+   "corner": [
+    [
+     0.0,
+     8.45
+    ],
+    [
+     0.13,
+     6.6
+    ],
+    [
+     0.57,
+     4.82
+    ],
+    [
+     1.38,
+     3.24
+    ],
+    [
+     2.54,
+     1.92
+    ],
+    [
+     4.0,
+     0.93
+    ],
+    [
+     5.69,
+     0.31
+    ],
+    [
+     7.53,
+     0.04
+    ],
+    [
+     9.37,
+     0
+    ]
+   ],
+   "activeLen": 144.61,
+   "activeWid": 66.74,
+   "insetEnd": 2.47,
+   "sideBtnC": 62.0,
+   "sideBtnHalf": 6.68,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.62,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 35.82,
+     "half": 10.0,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.49,
+   "connector": "usb-c",
+   "camTop0": 3.7,
+   "camTop1": 56.12,
+   "camSide0": 3.69,
+   "camSide1": 24.0,
+   "camLensH": 3.2,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    28.33,
+    57.87
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet"
+  },
+  {
+   "id": "galaxy-s26-plus",
+   "brand": "Samsung",
+   "name": "Galaxy S26+",
+   "len": 158.45,
+   "wid": 75.79,
+   "thk": 7.35,
+   "corner": [
+    [
+     0.0,
+     10.25
+    ],
+    [
+     0.01,
+     8.46
+    ],
+    [
+     0.15,
+     6.61
+    ],
+    [
+     0.61,
+     4.85
+    ],
+    [
+     1.45,
+     3.3
+    ],
+    [
+     2.61,
+     1.99
+    ],
+    [
+     4.05,
+     0.99
+    ],
+    [
+     5.71,
+     0.34
+    ],
+    [
+     7.53,
+     0.05
+    ],
+    [
+     9.37,
+     0.0
+    ]
+   ],
+   "activeLen": 153.51,
+   "activeWid": 70.85,
+   "insetEnd": 2.47,
+   "sideBtnC": 62.2,
+   "sideBtnHalf": 6.68,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.68,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 36.02,
+     "half": 10.0,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.53,
+   "connector": "usb-c",
+   "camTop0": 3.36,
+   "camTop1": 56.16,
+   "camSide0": 3.36,
+   "camSide1": 23.66,
+   "camLensH": 3.2,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    30.04,
+    59.77
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet"
+  },
+  {
+   "id": "galaxy-s26-ultra",
+   "brand": "Samsung",
+   "name": "Galaxy S26 Ultra",
+   "len": 163.57,
+   "wid": 78.06,
+   "thk": 7.94,
+   "corner": [
+    [
+     0.0,
+     10.25
+    ],
+    [
+     0.01,
+     8.46
+    ],
+    [
+     0.14,
+     6.6
+    ],
+    [
+     0.58,
+     4.83
+    ],
+    [
+     1.39,
+     3.24
+    ],
+    [
+     2.55,
+     1.93
+    ],
+    [
+     4.01,
+     0.94
+    ],
+    [
+     5.7,
+     0.32
+    ],
+    [
+     7.53,
+     0.05
+    ],
+    [
+     9.37,
+     0.0
+    ]
+   ],
+   "activeLen": 158.81,
+   "activeWid": 73.3,
+   "insetEnd": 2.38,
+   "sideBtnC": 67.12,
+   "sideBtnHalf": 6.68,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.97,
+   "lowerButtons": [],
+   "upperButtons": [
+    {
+     "kind": "volume",
+     "c": 40.94,
+     "half": 10.0,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.97,
+   "connector": "usb-c",
+   "camTop0": 4.17,
+   "camTop1": 61.95,
+   "camSide0": 4.17,
+   "camSide1": 37.52,
+   "camLensH": 4.44,
+   "camSource": "drawing",
+   "measured": "drawing",
+   "speaker": [
+    16.45,
+    46.95
+   ],
+   "source": "https://developer.samsung.com/mobile/accessories.html",
+   "sizeSource": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet",
+   "endBump": [
+    5.6,
+    8.67,
+    0.34
+   ]
   }
  ],
  "partial": [
@@ -3156,66 +3903,6 @@
    "thk": 7.7,
    "connector": "usb-c",
    "source": "https://news.samsung.com/us/enter-new-era-of-mobile-ai-samsung-galaxy-s24-series/"
-  },
-  {
-   "id": "galaxy-s25",
-   "brand": "Samsung",
-   "name": "Galaxy S25",
-   "len": 146.9,
-   "wid": 70.5,
-   "thk": 7.2,
-   "connector": "usb-c",
-   "source": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/"
-  },
-  {
-   "id": "galaxy-s25-plus",
-   "brand": "Samsung",
-   "name": "Galaxy S25+",
-   "len": 158.4,
-   "wid": 75.8,
-   "thk": 7.3,
-   "connector": "usb-c",
-   "source": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/"
-  },
-  {
-   "id": "galaxy-s25-ultra",
-   "brand": "Samsung",
-   "name": "Galaxy S25 Ultra",
-   "len": 162.8,
-   "wid": 77.6,
-   "thk": 8.2,
-   "connector": "usb-c",
-   "source": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/"
-  },
-  {
-   "id": "galaxy-s26",
-   "brand": "Samsung",
-   "name": "Galaxy S26",
-   "len": 149.6,
-   "wid": 71.7,
-   "thk": 7.2,
-   "connector": "usb-c",
-   "source": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet"
-  },
-  {
-   "id": "galaxy-s26-plus",
-   "brand": "Samsung",
-   "name": "Galaxy S26+",
-   "len": 158.4,
-   "wid": 75.8,
-   "thk": 7.3,
-   "connector": "usb-c",
-   "source": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet"
-  },
-  {
-   "id": "galaxy-s26-ultra",
-   "brand": "Samsung",
-   "name": "Galaxy S26 Ultra",
-   "len": 163.6,
-   "wid": 78.1,
-   "thk": 7.9,
-   "connector": "usb-c",
-   "source": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet"
   },
   {
    "id": "pixel-6",

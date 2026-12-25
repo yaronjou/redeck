@@ -121,7 +121,7 @@ export function derive(phone, options = {}) {
   const insetSide = (phone.wid - phone.activeWid) / 2;
   const insetEnd = phone.homeFromBottom != null
     ? phone.homeFromBottom - phone.homeD / 2
-    : (phone.len - phone.activeLen) / 2;
+    : phone.insetEnd ?? (phone.len - phone.activeLen) / 2; // the narrower border when the two ends differ
   const marginFor = (inset) => Math.max(0.5, Math.min(1.1, inset - 1.2));
   const mSide = marginFor(insetSide), mEnd = marginFor(insetEnd);
   const viewL = phone.len - 2 * insetEnd + 2 * mEnd;
@@ -178,6 +178,13 @@ export function derive(phone, options = {}) {
   const sound = sp
     ? [y0 + caseT + Math.min(...sp) - 1.7, y0 + caseT + Math.max(...sp) + 1.85]
     : [portV - 20.5, portV + 20.5];
+  // Something that stands out of the bottom end, such as a pen's cap, goes into the same channel
+  if (phone.endBump) sound[0] = Math.min(sound[0], y0 + caseT + phone.endBump[0] - 1.2);
+  // The channel may not end just beside a snap slot or the plug opening: that would leave a paper-thin fin. Join them.
+  for (const [lo, hi] of [[tongueV[0] - 3.4, tongueV[0] + 3.4], [portV - slotH / 2, portV + slotH / 2], [tongueV[1] - 3.4, tongueV[1] + 3.4]]) {
+    if (sound[1] > lo - 1.4 && sound[1] < lo) sound[1] = lo + 0.6;
+    if (sound[0] < hi + 1.4 && sound[0] > hi) sound[0] = hi - 0.6;
+  }
 
   return {
     phone, plug, options: o, F, c, s, clear, keyGap, caseT, cornerR, pocketR, pl, pw, pd, lipGap, slotOut, slotH, bezel, bezelRight,

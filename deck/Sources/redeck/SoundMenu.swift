@@ -56,18 +56,18 @@ enum SoundMenu {
     /// The menu is one flat list; a heading with a device's id starts one of its sections.
     private static func entries(_ root: AXUIElement) -> [Entry] {
         var out: [Entry] = [], section: [String: String] = [:]
-        func walk(_ e: AXUIElement) {
+        func visit(_ e: AXUIElement) -> Bool {
             if let id = get(e, "AXIdentifier") as? String, id.hasPrefix("sound-device-") {
                 let device = String(id.dropFirst(13)), role = get(e, kAXRoleAttribute) as? String, name = (get(e, kAXDescriptionAttribute) as? String ?? "").trimmingCharacters(in: .whitespaces)
                 if role == "AXHeading" { section[device] = name }
                 else if role == kAXCheckBoxRole {
                     out.append(Entry(device: device, section: section[device] ?? "", name: name, on: (get(e, kAXValueAttribute) as? NSNumber)?.intValue == 1, enabled: (get(e, kAXEnabledAttribute) as? Bool) ?? false, element: e))
                 }
-                return
+                return false
             }
-            kids(e).forEach(walk)
+            return true
         }
-        (get(root, kAXWindowsAttribute) as? [AXUIElement] ?? []).forEach(walk)
+        (get(root, kAXWindowsAttribute) as? [AXUIElement] ?? []).forEach { AXTree.walk($0, visit) }
         return out
     }
 

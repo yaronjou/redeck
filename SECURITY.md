@@ -9,6 +9,6 @@ How it is protected:
 - Mouse control and free typing are refused, unless you start the app with `--screen`.
 - What a deck can do: open apps, run shortcuts that you put in a layout, press the buttons it shows, and send text to the Claude app. "Allow" answers one single request of Claude Code, whose full text is on the screen.
 
-Known gap: **a locked Mac does not lock the deck.** While the Mac is locked, the deck refuses answers to Claude, Teams buttons and joining meetings. It still sends calendar events, notifications and music to a connected device, and it still opens apps, controls playback and changes volume and other Mac settings. Anyone who holds the phone, or the access code on your network, can use that. If the phone stays where others can reach it, keep the phone locked when you leave.
+While the Mac is locked, a deck gets the clock, the music that plays and its volume, and nothing else. The app refuses every other request, so notifications, the calendar, apps, Claude and Teams stay closed for whoever holds the phone. The rule is `allowedWhileLocked` in `deck/Sources/redeck/main.swift`: a new route is refused until it is named there.
 
 Never share: the folder `~/.redeck`, its log, or a picture of the second QR code. All three hold the access code.
