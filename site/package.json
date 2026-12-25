@@ -1,0 +1,24 @@
+{
+  "name": "redeck-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/pages.mjs && vite",
+    "build": "node tools/pages.mjs && node tools/make-hero.mjs && vite build",
+    "preview": "node tools/serve.mjs",
+    "check": "node tools/check-all.mjs --case && node tools/check-measured.mjs",
+    "sync-deck": "node tools/sync-deck.mjs",
+    "check:publish": "node tools/check-publish.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/rubik": "^5.3.1",
+    "@fontsource/ibm-plex-sans-hebrew": "^5.3.1",
+    "fflate": "^0.8.4",
+    "manifold-3d": "^4.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+*.xcodeproj
+.DS_Store
+Redeck.app/
+PhoneCam/build/
+PhoneCam/.sdk/
+*.ipa
+.venv/

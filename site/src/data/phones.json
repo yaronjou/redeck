@@ -1,0 +1,3401 @@
+{
+ "readOn": "2026-12-25",
+ "complete": [
+  {
+   "id": "iphone-7",
+   "brand": "Apple",
+   "name": "iPhone 7",
+   "len": 138.29,
+   "wid": 67.12,
+   "thk": 7.1,
+   "corner": [
+    [
+     0.0,
+     14.63
+    ],
+    [
+     0.02,
+     11.13
+    ],
+    [
+     0.44,
+     7.63
+    ],
+    [
+     2.01,
+     4.12
+    ],
+    [
+     4.67,
+     1.65
+    ],
+    [
+     7.34,
+     0.51
+    ],
+    [
+     13.43,
+     0.0
+    ]
+   ],
+   "activeLen": 104.05,
+   "activeWid": 58.5,
+   "homeD": 10.9,
+   "homeFromBottom": 9.18,
+   "sideBtnC": 34.56,
+   "sideBtnHalf": 5.31,
+   "sideBtnProud": 0.4,
+   "btnZ": 3.55,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 20.365,
+     "half": 2.805,
+     "proud": 0.43
+    },
+    {
+     "kind": "vol_up",
+     "c": 34.56,
+     "half": 5.31,
+     "proud": 0.4
+    },
+    {
+     "kind": "vol_down",
+     "c": 47.17,
+     "half": 5.31,
+     "proud": 0.4
+    }
+   ],
+   "portZ": 3.42,
+   "connector": "lightning",
+   "camTop0": 5.885,
+   "camTop1": 14.455,
+   "camSide0": 6.085,
+   "camSide1": 14.655,
+   "camLensH": 0.93,
+   "camSource": "printed",
+   "speaker": [
+    22.18,
+    56.94
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=154"
+  },
+  {
+   "id": "iphone-7-plus",
+   "brand": "Apple",
+   "name": "iPhone 7 Plus",
+   "len": 158.22,
+   "wid": 77.94,
+   "thk": 7.3,
+   "corner": [
+    [
+     0.0,
+     14.11
+    ],
+    [
+     0.12,
+     10.11
+    ],
+    [
+     1.1,
+     6.11
+    ],
+    [
+     2.97,
+     3.3
+    ],
+    [
+     5.97,
+     1.17
+    ],
+    [
+     9.97,
+     0.14
+    ],
+    [
+     13.97,
+     0.0
+    ]
+   ],
+   "activeLen": 121.54,
+   "activeWid": 68.36,
+   "homeD": 10.9,
+   "homeFromBottom": 9.84,
+   "sideBtnC": 35.55,
+   "sideBtnHalf": 5.31,
+   "sideBtnProud": 0.4,
+   "btnZ": 3.65,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 21.585,
+     "half": 2.805,
+     "proud": 0.35
+    },
+    {
+     "kind": "vol_up",
+     "c": 35.55,
+     "half": 5.31,
+     "proud": 0.4
+    },
+    {
+     "kind": "vol_down",
+     "c": 48.16,
+     "half": 5.31,
+     "proud": 0.4
+    }
+   ],
+   "portZ": 3.42,
+   "connector": "lightning",
+   "camTop0": 6.7,
+   "camTop1": 14.24,
+   "camSide0": 6.75,
+   "camSide1": 24.56,
+   "camLensH": 1.31,
+   "camSource": "printed",
+   "speaker": [
+    10.44,
+    67.5
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=153"
+  },
+  {
+   "id": "iphone-8",
+   "brand": "Apple",
+   "name": "iPhone 8",
+   "len": 138.44,
+   "wid": 67.27,
+   "thk": 7.31,
+   "corner": [
+    [
+     0.0,
+     14.62
+    ],
+    [
+     0.18,
+     9.1
+    ],
+    [
+     3.0,
+     3.0
+    ],
+    [
+     9.1,
+     0.18
+    ],
+    [
+     14.61,
+     0.0
+    ]
+   ],
+   "activeLen": 104.05,
+   "activeWid": 58.5,
+   "homeD": 10.9,
+   "homeFromBottom": 9.25,
+   "sideBtnC": 34.64,
+   "sideBtnHalf": 5.31,
+   "sideBtnProud": 0.4,
+   "btnZ": 3.66,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 20.365,
+     "half": 2.805,
+     "proud": 0.42
+    },
+    {
+     "kind": "vol_up",
+     "c": 34.56,
+     "half": 5.31,
+     "proud": 0.4
+    },
+    {
+     "kind": "vol_down",
+     "c": 47.17,
+     "half": 5.31,
+     "proud": 0.4
+    }
+   ],
+   "portZ": 3.655,
+   "connector": "lightning",
+   "camTop0": 5.955,
+   "camTop1": 14.525,
+   "camSide0": 6.155,
+   "camSide1": 14.725,
+   "camLensH": 0.87,
+   "camSource": "printed",
+   "speaker": [
+    10.26,
+    57.01
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=152"
+  },
+  {
+   "id": "iphone-8-plus",
+   "brand": "Apple",
+   "name": "iPhone 8 Plus",
+   "len": 158.38,
+   "wid": 78.1,
+   "thk": 7.52,
+   "corner": [
+    [
+     0,
+     14.21
+    ],
+    [
+     0.11,
+     10.26
+    ],
+    [
+     0.99,
+     6.43
+    ],
+    [
+     3.16,
+     3.16
+    ],
+    [
+     6.43,
+     0.99
+    ],
+    [
+     10.26,
+     0.11
+    ],
+    [
+     14.21,
+     0
+    ]
+   ],
+   "activeLen": 121.54,
+   "activeWid": 68.36,
+   "homeD": 10.9,
+   "homeFromBottom": 9.92,
+   "sideBtnC": 35.63,
+   "sideBtnHalf": 5.31,
+   "sideBtnProud": 0.4,
+   "btnZ": 3.65,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 21.665,
+     "half": 2.805,
+     "proud": 0.42
+    },
+    {
+     "kind": "vol_up",
+     "c": 35.63,
+     "half": 5.31,
+     "proud": 0.4
+    },
+    {
+     "kind": "vol_down",
+     "c": 48.24,
+     "half": 5.31,
+     "proud": 0.4
+    }
+   ],
+   "portZ": 3.76,
+   "connector": "lightning",
+   "camTop0": 6.96,
+   "camTop1": 14.15,
+   "camSide0": 6.66,
+   "camSide1": 24.82,
+   "camLensH": 1.09,
+   "camSource": "printed",
+   "speaker": [
+    10.52,
+    67.58
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=151"
+  },
+  {
+   "id": "iphone-se-3rd-generation",
+   "brand": "Apple",
+   "name": "iPhone SE (2nd and 3rd generation)",
+   "len": 138.44,
+   "wid": 67.27,
+   "thk": 7.31,
+   "corner": [
+    [
+     0.0,
+     14.62
+    ],
+    [
+     0.18,
+     9.1
+    ],
+    [
+     3.0,
+     3.0
+    ],
+    [
+     9.1,
+     0.18
+    ],
+    [
+     14.61,
+     0.0
+    ]
+   ],
+   "activeLen": 104.05,
+   "activeWid": 58.5,
+   "homeD": 10.9,
+   "homeFromBottom": 9.25,
+   "sideBtnC": 34.64,
+   "sideBtnHalf": 5.31,
+   "sideBtnProud": 0.4,
+   "btnZ": 3.66,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 20.365,
+     "half": 2.805,
+     "proud": 0.42
+    },
+    {
+     "kind": "vol_up",
+     "c": 34.56,
+     "half": 5.31,
+     "proud": 0.4
+    },
+    {
+     "kind": "vol_down",
+     "c": 47.17,
+     "half": 5.31,
+     "proud": 0.4
+    }
+   ],
+   "portZ": 3.655,
+   "connector": "lightning",
+   "camTop0": 5.955,
+   "camTop1": 14.525,
+   "camSide0": 6.155,
+   "camSide1": 14.725,
+   "camLensH": 0.87,
+   "camSource": "printed",
+   "speaker": [
+    10.26,
+    57.01
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-se-3rd-generation.pdf"
+  },
+  {
+   "id": "iphone-x",
+   "brand": "Apple",
+   "name": "iPhone X",
+   "len": 143.57,
+   "wid": 70.94,
+   "thk": 7.7,
+   "corner": [
+    [
+     0.0,
+     15.78
+    ],
+    [
+     0.07,
+     10.81
+    ],
+    [
+     0.82,
+     6.86
+    ],
+    [
+     2.88,
+     3.42
+    ],
+    [
+     6.17,
+     1.09
+    ],
+    [
+     10.07,
+     0.13
+    ],
+    [
+     16.21,
+     0.0
+    ]
+   ],
+   "activeLen": 135.75,
+   "activeWid": 63.12,
+   "sideBtnC": 41.39,
+   "sideBtnHalf": 8.54,
+   "sideBtnProud": 0.42,
+   "btnZ": 3.85,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 22.14,
+     "half": 2.86,
+     "proud": 0.42
+    },
+    {
+     "kind": "vol_up",
+     "c": 34.83,
+     "half": 5.45,
+     "proud": 0.42
+    },
+    {
+     "kind": "vol_down",
+     "c": 47.94,
+     "half": 5.45,
+     "proud": 0.42
+    }
+   ],
+   "portZ": 3.85,
+   "connector": "lightning",
+   "camTop0": 5.905,
+   "camTop1": 30.635,
+   "camSide0": 5.69,
+   "camSide1": 17.55,
+   "camLensH": 1.24,
+   "camSource": "computed",
+   "speaker": [
+    11.67,
+    59.27
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=150"
+  },
+  {
+   "id": "iphone-xr",
+   "brand": "Apple",
+   "name": "iPhone XR",
+   "len": 150.91,
+   "wid": 75.72,
+   "thk": 8.32,
+   "corner": [
+    [
+     0,
+     14.07
+    ],
+    [
+     0.66,
+     8.4
+    ],
+    [
+     3.51,
+     3.51
+    ],
+    [
+     8.4,
+     0.66
+    ],
+    [
+     14.07,
+     0
+    ]
+   ],
+   "activeLen": 139.78,
+   "activeWid": 64.58,
+   "sideBtnC": 42.65,
+   "sideBtnHalf": 8.55,
+   "sideBtnProud": 0.38,
+   "btnZ": 4.16,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 23.385,
+     "half": 2.805,
+     "proud": 0.43
+    },
+    {
+     "kind": "vol_up",
+     "c": 36.09,
+     "half": 5.46,
+     "proud": 0.38
+    },
+    {
+     "kind": "vol_down",
+     "c": 49.2,
+     "half": 5.46,
+     "proud": 0.38
+    }
+   ],
+   "portZ": 3.75,
+   "connector": "lightning",
+   "camTop0": 6.815,
+   "camTop1": 17.745,
+   "camSide0": 6.815,
+   "camSide1": 17.745,
+   "camLensH": 1.56,
+   "camSource": "printed",
+   "speaker": [
+    14.48,
+    61.24
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=149"
+  },
+  {
+   "id": "iphone-xs",
+   "brand": "Apple",
+   "name": "iPhone XS",
+   "len": 143.57,
+   "wid": 70.94,
+   "thk": 7.7,
+   "corner": [
+    [
+     0.0,
+     15.78
+    ],
+    [
+     0.07,
+     10.81
+    ],
+    [
+     0.82,
+     6.86
+    ],
+    [
+     2.88,
+     3.42
+    ],
+    [
+     6.17,
+     1.09
+    ],
+    [
+     10.07,
+     0.13
+    ],
+    [
+     16.21,
+     0.0
+    ]
+   ],
+   "activeLen": 135.75,
+   "activeWid": 63.13,
+   "sideBtnC": 41.39,
+   "sideBtnHalf": 8.55,
+   "sideBtnProud": 0.38,
+   "btnZ": 3.85,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 22.14,
+     "half": 2.86,
+     "proud": 0.42
+    },
+    {
+     "kind": "vol_up",
+     "c": 34.83,
+     "half": 5.46,
+     "proud": 0.38
+    },
+    {
+     "kind": "vol_down",
+     "c": 47.94,
+     "half": 5.46,
+     "proud": 0.38
+    }
+   ],
+   "portZ": 3.85,
+   "connector": "lightning",
+   "camTop0": 6.105,
+   "camTop1": 31.235,
+   "camSide0": 5.92,
+   "camSide1": 17.72,
+   "camLensH": 1.4,
+   "camSource": "computed",
+   "speaker": [
+    18.85,
+    58.84
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=148"
+  },
+  {
+   "id": "iphone-xs-max",
+   "brand": "Apple",
+   "name": "iPhone XS Max",
+   "len": 157.53,
+   "wid": 77.42,
+   "thk": 7.7,
+   "corner": [
+    [
+     0.0,
+     17.77
+    ],
+    [
+     0.02,
+     11.74
+    ],
+    [
+     0.59,
+     7.56
+    ],
+    [
+     3.15,
+     3.15
+    ],
+    [
+     7.56,
+     0.59
+    ],
+    [
+     11.74,
+     0.02
+    ],
+    [
+     17.78,
+     0.0
+    ]
+   ],
+   "activeLen": 149.71,
+   "activeWid": 69.61,
+   "sideBtnC": 41.39,
+   "sideBtnHalf": 8.55,
+   "sideBtnProud": 0.38,
+   "btnZ": 3.85,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 22.135,
+     "half": 2.855,
+     "proud": 0.42
+    },
+    {
+     "kind": "vol_up",
+     "c": 34.84,
+     "half": 5.46,
+     "proud": 0.38
+    },
+    {
+     "kind": "vol_down",
+     "c": 47.94,
+     "half": 5.46,
+     "proud": 0.38
+    }
+   ],
+   "portZ": 3.85,
+   "connector": "lightning",
+   "camTop0": 6.105,
+   "camTop1": 31.235,
+   "camSide0": 5.89,
+   "camSide1": 17.75,
+   "camLensH": 1.4,
+   "camSource": "computed",
+   "speaker": [
+    19.44,
+    64.74
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=147"
+  },
+  {
+   "id": "iphone-11",
+   "brand": "Apple",
+   "name": "iPhone 11",
+   "len": 150.91,
+   "wid": 75.72,
+   "thk": 8.32,
+   "corner": [
+    [
+     0,
+     14.07
+    ],
+    [
+     0.66,
+     8.4
+    ],
+    [
+     3.51,
+     3.51
+    ],
+    [
+     8.4,
+     0.66
+    ],
+    [
+     14.07,
+     0
+    ]
+   ],
+   "activeLen": 139.78,
+   "activeWid": 64.58,
+   "sideBtnC": 42.65,
+   "sideBtnHalf": 8.55,
+   "sideBtnProud": 0.38,
+   "btnZ": 4.16,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 23.39,
+     "half": 2.805,
+     "proud": 0.43
+    },
+    {
+     "kind": "vol_up",
+     "c": 36.09,
+     "half": 5.46,
+     "proud": 0.38
+    },
+    {
+     "kind": "vol_down",
+     "c": 49.2,
+     "half": 5.46,
+     "proud": 0.38
+    }
+   ],
+   "portZ": 3.75,
+   "connector": "lightning",
+   "camTop0": 3.625,
+   "camTop1": 35.615,
+   "camSide0": 3.6,
+   "camSide1": 32.4,
+   "camLensH": 1.48,
+   "camSource": "computed",
+   "speaker": [
+    14.48,
+    61.24
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=146"
+  },
+  {
+   "id": "iphone-11-pro",
+   "brand": "Apple",
+   "name": "iPhone 11 Pro",
+   "len": 143.99,
+   "wid": 71.36,
+   "thk": 8.1,
+   "corner": [
+    [
+     0.0,
+     17.77
+    ],
+    [
+     0.03,
+     11.74
+    ],
+    [
+     0.64,
+     7.56
+    ],
+    [
+     3.21,
+     3.21
+    ],
+    [
+     7.56,
+     0.64
+    ],
+    [
+     11.74,
+     0.03
+    ],
+    [
+     17.77,
+     0.0
+    ]
+   ],
+   "activeLen": 134.95,
+   "activeWid": 62.33,
+   "sideBtnC": 44.61,
+   "sideBtnHalf": 8.77,
+   "sideBtnProud": 0.38,
+   "btnZ": 4.05,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 24.72,
+     "half": 2.855,
+     "proud": 0.43
+    },
+    {
+     "kind": "vol_up",
+     "c": 37.84,
+     "half": 5.68,
+     "proud": 0.38
+    },
+    {
+     "kind": "vol_down",
+     "c": 51.37,
+     "half": 5.68,
+     "proud": 0.38
+    }
+   ],
+   "portZ": 4.05,
+   "connector": "lightning",
+   "camTop0": 3.195,
+   "camTop1": 35.905,
+   "camSide0": 3.245,
+   "camSide1": 33.835,
+   "camLensH": 1.21,
+   "camSource": "computed",
+   "speaker": [
+    19.07,
+    59.06
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=145"
+  },
+  {
+   "id": "iphone-11-pro-max",
+   "brand": "Apple",
+   "name": "iPhone 11 Pro Max",
+   "len": 157.95,
+   "wid": 77.84,
+   "thk": 8.1,
+   "corner": [
+    [
+     0.0,
+     17.77
+    ],
+    [
+     0.03,
+     11.74
+    ],
+    [
+     0.64,
+     7.56
+    ],
+    [
+     3.21,
+     3.21
+    ],
+    [
+     7.56,
+     0.64
+    ],
+    [
+     11.74,
+     0.03
+    ],
+    [
+     17.77,
+     0.0
+    ]
+   ],
+   "activeLen": 148.91,
+   "activeWid": 68.81,
+   "sideBtnC": 44.61,
+   "sideBtnHalf": 8.77,
+   "sideBtnProud": 0.38,
+   "btnZ": 4.05,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 24.72,
+     "half": 2.855,
+     "proud": 0.43
+    },
+    {
+     "kind": "vol_up",
+     "c": 37.84,
+     "half": 5.68,
+     "proud": 0.38
+    },
+    {
+     "kind": "vol_down",
+     "c": 51.37,
+     "half": 5.68,
+     "proud": 0.38
+    }
+   ],
+   "portZ": 4.05,
+   "connector": "lightning",
+   "camTop0": 3.185,
+   "camTop1": 35.915,
+   "camSide0": 3.235,
+   "camSide1": 33.845,
+   "camLensH": 1.21,
+   "camSource": "computed",
+   "speaker": [
+    19.65,
+    64.96
+   ],
+   "source": "https://web.archive.org/web/20200705051336/https://developer.apple.com/accessories/Accessory-Design-Guidelines.pdf#page=144"
+  },
+  {
+   "id": "iphone-12-mini",
+   "brand": "Apple",
+   "name": "iPhone 12 mini",
+   "len": 131.5,
+   "wid": 64.21,
+   "thk": 7.39,
+   "corner": [
+    [
+     0.0,
+     13.03
+    ],
+    [
+     0.11,
+     9.42
+    ],
+    [
+     0.94,
+     5.92
+    ],
+    [
+     2.93,
+     2.93
+    ],
+    [
+     5.92,
+     0.94
+    ],
+    [
+     9.42,
+     0.11
+    ],
+    [
+     13.03,
+     0.0
+    ]
+   ],
+   "activeLen": 124.96,
+   "activeWid": 57.67,
+   "sideBtnC": 43.68,
+   "sideBtnHalf": 8.9,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.69,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 23.37,
+     "half": 2.85,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 36.68,
+     "half": 5.65,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 50.68,
+     "half": 5.65,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.69,
+   "connector": "lightning",
+   "camTop0": 1.67,
+   "camTop1": 33.95,
+   "camSide0": 1.67,
+   "camSide1": 30.76,
+   "camLensH": 1.51,
+   "camSource": "printed",
+   "speaker": [
+    17.78,
+    50.94
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-12-mini.pdf"
+  },
+  {
+   "id": "iphone-12",
+   "brand": "Apple",
+   "name": "iPhone 12",
+   "len": 146.71,
+   "wid": 71.52,
+   "thk": 7.39,
+   "corner": [
+    [
+     0.0,
+     14.64
+    ],
+    [
+     0.13,
+     10.59
+    ],
+    [
+     1.07,
+     6.66
+    ],
+    [
+     3.31,
+     3.31
+    ],
+    [
+     6.66,
+     1.07
+    ],
+    [
+     10.59,
+     0.13
+    ],
+    [
+     14.64,
+     0.0
+    ]
+   ],
+   "activeLen": 139.77,
+   "activeWid": 64.58,
+   "sideBtnC": 46.31,
+   "sideBtnHalf": 8.9,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.69,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 25.99,
+     "half": 2.85,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 39.31,
+     "half": 5.65,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 53.31,
+     "half": 5.65,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.68,
+   "connector": "lightning",
+   "camTop0": 3.43,
+   "camTop1": 36.3,
+   "camSide0": 3.43,
+   "camSide1": 34.13,
+   "camLensH": 1.51,
+   "camSource": "printed",
+   "speaker": [
+    19.18,
+    56.85
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-12.pdf"
+  },
+  {
+   "id": "iphone-12-pro",
+   "brand": "Apple",
+   "name": "iPhone 12 Pro",
+   "len": 146.71,
+   "wid": 71.52,
+   "thk": 7.39,
+   "corner": [
+    [
+     0.0,
+     14.64
+    ],
+    [
+     0.13,
+     10.59
+    ],
+    [
+     1.07,
+     6.66
+    ],
+    [
+     3.31,
+     3.31
+    ],
+    [
+     6.66,
+     1.07
+    ],
+    [
+     10.59,
+     0.13
+    ],
+    [
+     14.64,
+     0.0
+    ]
+   ],
+   "activeLen": 139.77,
+   "activeWid": 64.58,
+   "sideBtnC": 46.31,
+   "sideBtnHalf": 8.9,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.69,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 25.99,
+     "half": 2.85,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 39.31,
+     "half": 5.65,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 53.31,
+     "half": 5.65,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.68,
+   "connector": "lightning",
+   "camTop0": 2.12,
+   "camTop1": 37.62,
+   "camSide0": 2.12,
+   "camSide1": 35.44,
+   "camLensH": 1.72,
+   "camSource": "printed",
+   "speaker": [
+    19.18,
+    56.85
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-12-pro.pdf"
+  },
+  {
+   "id": "iphone-12-pro-max",
+   "brand": "Apple",
+   "name": "iPhone 12 Pro Max",
+   "len": 160.84,
+   "wid": 78.07,
+   "thk": 7.39,
+   "corner": [
+    [
+     0.0,
+     15.96
+    ],
+    [
+     0.14,
+     11.54
+    ],
+    [
+     1.16,
+     7.26
+    ],
+    [
+     3.61,
+     3.61
+    ],
+    [
+     7.26,
+     1.16
+    ],
+    [
+     11.54,
+     0.14
+    ],
+    [
+     15.96,
+     0.0
+    ]
+   ],
+   "activeLen": 153.9,
+   "activeWid": 71.13,
+   "sideBtnC": 53.65,
+   "sideBtnHalf": 8.9,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.69,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 33.34,
+     "half": 2.85,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 46.65,
+     "half": 5.65,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 60.65,
+     "half": 5.65,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.69,
+   "connector": "lightning",
+   "camTop0": 1.7,
+   "camTop1": 42.63,
+   "camSide0": 1.7,
+   "camSide1": 40.18,
+   "camLensH": 2.79,
+   "camSource": "printed",
+   "speaker": [
+    20.2,
+    62.38
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-12-pro-max.pdf"
+  },
+  {
+   "id": "iphone-13-mini",
+   "brand": "Apple",
+   "name": "iPhone 13 mini",
+   "len": 131.5,
+   "wid": 64.21,
+   "thk": 7.65,
+   "corner": [
+    [
+     0.0,
+     14.09
+    ],
+    [
+     0.06,
+     10.12
+    ],
+    [
+     0.82,
+     6.24
+    ],
+    [
+     2.93,
+     2.94
+    ],
+    [
+     6.25,
+     0.81
+    ],
+    [
+     10.12,
+     0.06
+    ],
+    [
+     14.09,
+     0.0
+    ]
+   ],
+   "activeLen": 124.96,
+   "activeWid": 57.67,
+   "sideBtnC": 43.68,
+   "sideBtnHalf": 9.07,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.82,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 23.37,
+     "half": 2.85,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 36.68,
+     "half": 5.82,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 50.68,
+     "half": 5.82,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.785,
+   "connector": "lightning",
+   "camTop0": 1.045,
+   "camTop1": 33.015,
+   "camSide0": 0.995,
+   "camSide1": 33.065,
+   "camLensH": 2.51,
+   "camSource": "computed",
+   "speaker": [
+    17.74,
+    50.22
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-13-mini.pdf"
+  },
+  {
+   "id": "iphone-13",
+   "brand": "Apple",
+   "name": "iPhone 13",
+   "len": 146.7,
+   "wid": 71.52,
+   "thk": 7.65,
+   "corner": [
+    [
+     0.0,
+     15.89
+    ],
+    [
+     0.07,
+     11.42
+    ],
+    [
+     0.92,
+     7.04
+    ],
+    [
+     3.31,
+     3.31
+    ],
+    [
+     7.04,
+     0.92
+    ],
+    [
+     11.43,
+     0.07
+    ],
+    [
+     15.89,
+     0.0
+    ]
+   ],
+   "activeLen": 139.77,
+   "activeWid": 64.58,
+   "sideBtnC": 52.53,
+   "sideBtnHalf": 9.07,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.82,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 32.22,
+     "half": 2.9,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.53,
+     "half": 5.82,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.53,
+     "half": 5.82,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.785,
+   "connector": "lightning",
+   "camTop0": 1.15,
+   "camTop1": 35.12,
+   "camSide0": 1.15,
+   "camSide1": 35.12,
+   "camLensH": 2.59,
+   "camSource": "computed",
+   "speaker": [
+    19.14,
+    56.89
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-13.pdf"
+  },
+  {
+   "id": "iphone-13-pro",
+   "brand": "Apple",
+   "name": "iPhone 13 Pro",
+   "len": 146.71,
+   "wid": 71.52,
+   "thk": 7.65,
+   "corner": [
+    [
+     0.0,
+     15.89
+    ],
+    [
+     0.07,
+     11.42
+    ],
+    [
+     0.92,
+     7.04
+    ],
+    [
+     3.31,
+     3.31
+    ],
+    [
+     7.04,
+     0.92
+    ],
+    [
+     11.43,
+     0.07
+    ],
+    [
+     15.89,
+     0.0
+    ]
+   ],
+   "activeLen": 139.77,
+   "activeWid": 64.58,
+   "sideBtnC": 52.53,
+   "sideBtnHalf": 9.05,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.82,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 32.22,
+     "half": 2.9,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.53,
+     "half": 5.8,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.53,
+     "half": 5.8,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.775,
+   "connector": "lightning",
+   "camTop0": 1.15,
+   "camTop1": 43.62,
+   "camSide0": 1.15,
+   "camSide1": 42.39,
+   "camLensH": 3.6,
+   "camSource": "printed",
+   "speaker": [
+    19.14,
+    56.89
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-13-pro.pdf"
+  },
+  {
+   "id": "iphone-13-pro-max",
+   "brand": "Apple",
+   "name": "iPhone 13 Pro Max",
+   "len": 160.84,
+   "wid": 78.07,
+   "thk": 7.65,
+   "corner": [
+    [
+     0.0,
+     17.32
+    ],
+    [
+     0.08,
+     12.44
+    ],
+    [
+     1.0,
+     7.67
+    ],
+    [
+     3.61,
+     3.61
+    ],
+    [
+     7.67,
+     1.0
+    ],
+    [
+     12.44,
+     0.08
+    ],
+    [
+     17.32,
+     0.0
+    ]
+   ],
+   "activeLen": 153.9,
+   "activeWid": 71.13,
+   "sideBtnC": 52.53,
+   "sideBtnHalf": 9.05,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.82,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 32.22,
+     "half": 2.9,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.53,
+     "half": 5.8,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.53,
+     "half": 5.8,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.785,
+   "connector": "lightning",
+   "camTop0": 1.15,
+   "camTop1": 43.62,
+   "camSide0": 1.15,
+   "camSide1": 42.39,
+   "camLensH": 3.6,
+   "camSource": "printed",
+   "speaker": [
+    20.16,
+    62.42
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-13-pro-max.pdf"
+  },
+  {
+   "id": "iphone-14",
+   "brand": "Apple",
+   "name": "iPhone 14",
+   "len": 146.71,
+   "wid": 71.52,
+   "thk": 7.8,
+   "corner": [
+    [
+     0.0,
+     16.14
+    ],
+    [
+     0.06,
+     11.63
+    ],
+    [
+     0.86,
+     7.2
+    ],
+    [
+     3.22,
+     3.4
+    ],
+    [
+     6.97,
+     0.95
+    ],
+    [
+     11.38,
+     0.07
+    ],
+    [
+     15.89,
+     0.0
+    ]
+   ],
+   "activeLen": 139.77,
+   "activeWid": 64.58,
+   "sideBtnC": 52.53,
+   "sideBtnHalf": 9.17,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.9,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 31.98,
+     "half": 2.96,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.43,
+     "half": 5.92,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.63,
+     "half": 5.92,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.9,
+   "connector": "lightning",
+   "camTop0": 1.15,
+   "camTop1": 35.9,
+   "camSide0": 1.15,
+   "camSide1": 35.9,
+   "camLensH": 3.42,
+   "camSource": "computed",
+   "speaker": [
+    19.14,
+    56.89
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-14.pdf"
+  },
+  {
+   "id": "iphone-14-plus",
+   "brand": "Apple",
+   "name": "iPhone 14 Plus",
+   "len": 160.84,
+   "wid": 78.07,
+   "thk": 7.8,
+   "corner": [
+    [
+     0.0,
+     15.96
+    ],
+    [
+     0.17,
+     11.32
+    ],
+    [
+     1.35,
+     6.85
+    ],
+    [
+     4.1,
+     3.14
+    ],
+    [
+     8.1,
+     0.85
+    ],
+    [
+     12.67,
+     0.07
+    ],
+    [
+     17.32,
+     0.0
+    ]
+   ],
+   "activeLen": 153.9,
+   "activeWid": 71.13,
+   "sideBtnC": 52.53,
+   "sideBtnHalf": 9.17,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.9,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 31.98,
+     "half": 2.96,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.43,
+     "half": 5.92,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.63,
+     "half": 5.92,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.9,
+   "connector": "lightning",
+   "camTop0": 1.28,
+   "camTop1": 36.57,
+   "camSide0": 1.28,
+   "camSide1": 36.57,
+   "camLensH": 3.42,
+   "camSource": "printed",
+   "speaker": [
+    20.16,
+    62.42
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-14-plus.pdf"
+  },
+  {
+   "id": "iphone-14-pro",
+   "brand": "Apple",
+   "name": "iPhone 14 Pro",
+   "len": 147.46,
+   "wid": 71.45,
+   "thk": 7.85,
+   "corner": [
+    [
+     0.0,
+     17.32
+    ],
+    [
+     0.08,
+     12.45
+    ],
+    [
+     1.0,
+     7.68
+    ],
+    [
+     3.61,
+     3.61
+    ],
+    [
+     7.68,
+     1.0
+    ],
+    [
+     12.45,
+     0.08
+    ],
+    [
+     17.32,
+     0.0
+    ]
+   ],
+   "activeLen": 141.09,
+   "activeWid": 65.08,
+   "sideBtnC": 55.54,
+   "sideBtnHalf": 9.15,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.92,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 31.14,
+     "half": 2.96,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 44.59,
+     "half": 5.9,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 58.79,
+     "half": 5.9,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.85,
+   "connector": "lightning",
+   "camTop0": 2.19,
+   "camTop1": 45.61,
+   "camSide0": 2.19,
+   "camSide1": 44.12,
+   "camLensH": 4.18,
+   "camSource": "printed",
+   "speaker": [
+    19.11,
+    56.86
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-14-pro.pdf"
+  },
+  {
+   "id": "iphone-14-pro-max",
+   "brand": "Apple",
+   "name": "iPhone 14 Pro Max",
+   "len": 160.71,
+   "wid": 77.58,
+   "thk": 7.85,
+   "corner": [
+    [
+     0.0,
+     15.55
+    ],
+    [
+     0.21,
+     10.98
+    ],
+    [
+     1.47,
+     6.6
+    ],
+    [
+     4.25,
+     3.01
+    ],
+    [
+     8.23,
+     0.81
+    ],
+    [
+     12.74,
+     0.06
+    ],
+    [
+     17.32,
+     0.0
+    ]
+   ],
+   "activeLen": 154.34,
+   "activeWid": 71.21,
+   "sideBtnC": 55.54,
+   "sideBtnHalf": 9.15,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.92,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 31.14,
+     "half": 2.96,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 44.59,
+     "half": 5.9,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 58.79,
+     "half": 5.9,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.85,
+   "connector": "lightning",
+   "camTop0": 1.15,
+   "camTop1": 45.61,
+   "camSide0": 1.15,
+   "camSide1": 44.12,
+   "camLensH": 4.18,
+   "camSource": "computed",
+   "speaker": [
+    19.91,
+    62.17
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-14-pro-max.pdf"
+  },
+  {
+   "id": "iphone-15",
+   "brand": "Apple",
+   "name": "iPhone 15",
+   "len": 147.64,
+   "wid": 71.63,
+   "thk": 7.81,
+   "corner": [
+    [
+     0.0,
+     17.4
+    ],
+    [
+     0.04,
+     13.21
+    ],
+    [
+     0.59,
+     9.06
+    ],
+    [
+     2.29,
+     5.24
+    ],
+    [
+     5.24,
+     2.29
+    ],
+    [
+     9.06,
+     0.59
+    ],
+    [
+     13.21,
+     0.04
+    ],
+    [
+     17.4,
+     0.0
+    ]
+   ],
+   "activeLen": 141.09,
+   "activeWid": 65.08,
+   "sideBtnC": 53.37,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.91,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 32.83,
+     "half": 2.96,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 46.27,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 60.47,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.91,
+   "connector": "usb-c",
+   "camTop0": 1.22,
+   "camTop1": 37.15,
+   "camSide0": 1.22,
+   "camSide1": 37.15,
+   "camLensH": 3.48,
+   "camSource": "printed",
+   "speaker": [
+    19.59,
+    56.55
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-15.pdf"
+  },
+  {
+   "id": "iphone-15-plus",
+   "brand": "Apple",
+   "name": "iPhone 15 Plus",
+   "len": 160.89,
+   "wid": 77.76,
+   "thk": 7.81,
+   "corner": [
+    [
+     0.0,
+     17.4
+    ],
+    [
+     0.04,
+     13.21
+    ],
+    [
+     0.59,
+     9.06
+    ],
+    [
+     2.29,
+     5.24
+    ],
+    [
+     5.24,
+     2.29
+    ],
+    [
+     9.06,
+     0.59
+    ],
+    [
+     13.21,
+     0.04
+    ],
+    [
+     17.4,
+     0.0
+    ]
+   ],
+   "activeLen": 154.34,
+   "activeWid": 71.21,
+   "sideBtnC": 52.49,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.91,
+   "lowerButtons": [
+    {
+     "kind": "ring",
+     "c": 31.94,
+     "half": 2.96,
+     "proud": 0.6
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.39,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.59,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.91,
+   "connector": "usb-c",
+   "camTop0": 1.22,
+   "camTop1": 37.15,
+   "camSide0": 1.22,
+   "camSide1": 37.15,
+   "camLensH": 3.48,
+   "camSource": "printed",
+   "speaker": [
+    20.39,
+    61.87
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-15-plus.pdf"
+  },
+  {
+   "id": "iphone-15-pro",
+   "brand": "Apple",
+   "name": "iPhone 15 Pro",
+   "len": 146.61,
+   "wid": 70.6,
+   "thk": 8.25,
+   "corner": [
+    [
+     0.0,
+     17.24
+    ],
+    [
+     0.05,
+     12.36
+    ],
+    [
+     0.9,
+     7.58
+    ],
+    [
+     3.48,
+     3.48
+    ],
+    [
+     7.58,
+     0.9
+    ],
+    [
+     12.36,
+     0.05
+    ],
+    [
+     17.24,
+     0.0
+    ]
+   ],
+   "activeLen": 141.09,
+   "activeWid": 65.08,
+   "sideBtnC": 56.17,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.12,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 31.67,
+     "half": 3.02,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.22,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.42,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 4.12,
+   "connector": "usb-c",
+   "camTop0": 1.04,
+   "camTop1": 46.54,
+   "camSide0": 1.04,
+   "camSide1": 45.22,
+   "camLensH": 3.78,
+   "camSource": "printed",
+   "speaker": [
+    19.59,
+    55.52
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-15-pro.pdf"
+  },
+  {
+   "id": "iphone-15-pro-max",
+   "brand": "Apple",
+   "name": "iPhone 15 Pro Max",
+   "len": 159.86,
+   "wid": 76.73,
+   "thk": 8.25,
+   "corner": [
+    [
+     0.0,
+     17.24
+    ],
+    [
+     0.05,
+     12.36
+    ],
+    [
+     0.9,
+     7.58
+    ],
+    [
+     3.48,
+     3.48
+    ],
+    [
+     7.58,
+     0.9
+    ],
+    [
+     12.36,
+     0.05
+    ],
+    [
+     17.24,
+     0.0
+    ]
+   ],
+   "activeLen": 154.34,
+   "activeWid": 71.21,
+   "sideBtnC": 56.17,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.12,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 31.67,
+     "half": 3.02,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.22,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.42,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 4.12,
+   "connector": "usb-c",
+   "camTop0": 1.04,
+   "camTop1": 46.54,
+   "camSide0": 1.04,
+   "camSide1": 45.22,
+   "camLensH": 4.07,
+   "camSource": "printed",
+   "speaker": [
+    20.4,
+    60.84
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-15-pro-max.pdf"
+  },
+  {
+   "id": "iphone-16e",
+   "brand": "Apple",
+   "name": "iPhone 16e",
+   "len": 146.71,
+   "wid": 71.52,
+   "thk": 7.8,
+   "corner": [
+    [
+     0.0,
+     16.14
+    ],
+    [
+     0.06,
+     11.63
+    ],
+    [
+     3.22,
+     3.4
+    ],
+    [
+     6.97,
+     0.95
+    ],
+    [
+     11.38,
+     0.07
+    ],
+    [
+     15.89,
+     0.0
+    ]
+   ],
+   "activeLen": 139.77,
+   "activeWid": 64.58,
+   "sideBtnC": 52.53,
+   "sideBtnHalf": 9.17,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.9,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 31.28,
+     "half": 3.77,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.43,
+     "half": 5.92,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.63,
+     "half": 5.92,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.9,
+   "connector": "usb-c",
+   "camTop0": 5.835,
+   "camTop1": 20.805,
+   "camSide0": 5.835,
+   "camSide1": 20.805,
+   "camLensH": 1.68,
+   "camSource": "printed",
+   "speaker": [
+    18.79,
+    57.24
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-16e.pdf"
+  },
+  {
+   "id": "iphone-16",
+   "brand": "Apple",
+   "name": "iPhone 16",
+   "len": 147.64,
+   "wid": 71.63,
+   "thk": 7.81,
+   "corner": [
+    [
+     0.0,
+     17.4
+    ],
+    [
+     0.04,
+     13.21
+    ],
+    [
+     0.59,
+     9.06
+    ],
+    [
+     2.29,
+     5.24
+    ],
+    [
+     5.24,
+     2.29
+    ],
+    [
+     9.06,
+     0.59
+    ],
+    [
+     13.21,
+     0.04
+    ],
+    [
+     17.4,
+     0.0
+    ]
+   ],
+   "activeLen": 141.09,
+   "activeWid": 65.08,
+   "sideBtnC": 55.33,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.91,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.08,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.23,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.43,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 96.23,
+   "portZ": 3.91,
+   "connector": "usb-c",
+   "camTop0": 1.25,
+   "camTop1": 43.72,
+   "camSide0": 1.09,
+   "camSide1": 26.16,
+   "camLensH": 3.48,
+   "camSource": "printed",
+   "speaker": [
+    19.75,
+    56.39
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-16.pdf"
+  },
+  {
+   "id": "iphone-16-plus",
+   "brand": "Apple",
+   "name": "iPhone 16 Plus",
+   "len": 160.89,
+   "wid": 77.76,
+   "thk": 7.81,
+   "corner": [
+    [
+     0.0,
+     17.4
+    ],
+    [
+     0.04,
+     13.21
+    ],
+    [
+     0.59,
+     9.06
+    ],
+    [
+     2.3,
+     5.24
+    ],
+    [
+     5.25,
+     2.29
+    ],
+    [
+     9.06,
+     0.59
+    ],
+    [
+     13.21,
+     0.04
+    ],
+    [
+     17.4,
+     0.0
+    ]
+   ],
+   "activeLen": 154.34,
+   "activeWid": 71.21,
+   "sideBtnC": 55.33,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.91,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.08,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.23,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.43,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 109.48,
+   "portZ": 3.91,
+   "connector": "usb-c",
+   "camTop0": 1.25,
+   "camTop1": 43.72,
+   "camSide0": 1.09,
+   "camSide1": 26.16,
+   "camLensH": 3.48,
+   "camSource": "printed",
+   "speaker": [
+    20.16,
+    62.11
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-16-plus.pdf"
+  },
+  {
+   "id": "iphone-16-pro",
+   "brand": "Apple",
+   "name": "iPhone 16 Pro",
+   "len": 149.61,
+   "wid": 71.45,
+   "thk": 8.25,
+   "corner": [
+    [
+     0.0,
+     19.23
+    ],
+    [
+     0.04,
+     13.75
+    ],
+    [
+     0.89,
+     8.36
+    ],
+    [
+     3.74,
+     3.74
+    ],
+    [
+     8.36,
+     0.89
+    ],
+    [
+     13.75,
+     0.04
+    ],
+    [
+     19.23,
+     0.0
+    ]
+   ],
+   "activeLen": 144.79,
+   "activeWid": 66.57,
+   "sideBtnC": 55.33,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.12,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.08,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.23,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.43,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 98.19,
+   "portZ": 4.12,
+   "connector": "usb-c",
+   "camTop0": 1.04,
+   "camTop1": 46.54,
+   "camSide0": 1.04,
+   "camSide1": 45.22,
+   "camLensH": 4.28,
+   "camSource": "printed",
+   "speaker": [
+    19.7,
+    56.25
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-16-pro.pdf"
+  },
+  {
+   "id": "iphone-16-pro-max",
+   "brand": "Apple",
+   "name": "iPhone 16 Pro Max",
+   "len": 163.03,
+   "wid": 77.58,
+   "thk": 8.25,
+   "corner": [
+    [
+     0.04,
+     13.75
+    ],
+    [
+     0.89,
+     8.36
+    ],
+    [
+     3.74,
+     3.74
+    ],
+    [
+     8.36,
+     0.89
+    ],
+    [
+     13.75,
+     0.04
+    ]
+   ],
+   "activeLen": 158.31,
+   "activeWid": 72.86,
+   "sideBtnC": 55.33,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.12,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.08,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.23,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.43,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 111.62,
+   "portZ": 4.12,
+   "connector": "usb-c",
+   "camTop0": 1.04,
+   "camTop1": 46.54,
+   "camSide0": 1.04,
+   "camSide1": 45.22,
+   "camLensH": 4.28,
+   "camSource": "printed",
+   "speaker": [
+    20.11,
+    61.97
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-16-pro-max.pdf"
+  },
+  {
+   "id": "iphone-17e",
+   "brand": "Apple",
+   "name": "iPhone 17e",
+   "len": 146.71,
+   "wid": 71.52,
+   "thk": 7.8,
+   "corner": [
+    [
+     0.0,
+     16.14
+    ],
+    [
+     0.06,
+     11.63
+    ],
+    [
+     3.22,
+     3.4
+    ],
+    [
+     6.97,
+     0.95
+    ],
+    [
+     11.38,
+     0.07
+    ],
+    [
+     15.89,
+     0.0
+    ]
+   ],
+   "activeLen": 139.77,
+   "activeWid": 64.58,
+   "sideBtnC": 52.53,
+   "sideBtnHalf": 9.17,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.9,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 31.28,
+     "half": 3.77,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 45.43,
+     "half": 5.92,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 59.63,
+     "half": 5.92,
+     "proud": 0.45
+    }
+   ],
+   "portZ": 3.9,
+   "connector": "usb-c",
+   "camTop0": 5.835,
+   "camTop1": 20.805,
+   "camSide0": 5.835,
+   "camSide1": 20.805,
+   "camLensH": 1.68,
+   "camSource": "printed",
+   "speaker": [
+    18.79,
+    57.24
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17e.pdf"
+  },
+  {
+   "id": "iphone-17",
+   "brand": "Apple",
+   "name": "iPhone 17",
+   "len": 149.61,
+   "wid": 71.45,
+   "thk": 7.95,
+   "corner": [
+    [
+     0.0,
+     19.23
+    ],
+    [
+     0.02,
+     14.53
+    ],
+    [
+     0.48,
+     9.87
+    ],
+    [
+     2.26,
+     5.56
+    ],
+    [
+     5.56,
+     2.26
+    ],
+    [
+     9.87,
+     0.48
+    ],
+    [
+     14.53,
+     0.02
+    ],
+    [
+     19.23,
+     0.0
+    ]
+   ],
+   "activeLen": 144.79,
+   "activeWid": 66.57,
+   "sideBtnC": 55.32,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 3.97,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.08,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.23,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.43,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 98.2,
+   "portZ": 3.97,
+   "connector": "usb-c",
+   "camTop0": 1.34,
+   "camTop1": 43.62,
+   "camSide0": 1.18,
+   "camSide1": 26.06,
+   "camLensH": 3.45,
+   "camSource": "printed",
+   "speaker": [
+    19.71,
+    56.25
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17.pdf"
+  },
+  {
+   "id": "iphone-air",
+   "brand": "Apple",
+   "name": "iPhone Air",
+   "len": 156.18,
+   "wid": 74.7,
+   "thk": 5.64,
+   "corner": [
+    [
+     0.04,
+     13.85
+    ],
+    [
+     0.91,
+     8.43
+    ],
+    [
+     3.78,
+     3.78
+    ],
+    [
+     8.43,
+     0.91
+    ],
+    [
+     13.85,
+     0.04
+    ]
+   ],
+   "activeLen": 151.03,
+   "activeWid": 69.55,
+   "sideBtnC": 55.33,
+   "sideBtnHalf": 8.9,
+   "sideBtnProud": 0.45,
+   "btnZ": 2.82,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.08,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.23,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.43,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 104.77,
+   "portZ": 2.6,
+   "connector": "usb-c",
+   "camTop0": 0,
+   "camTop1": 35.2,
+   "camSide0": 0,
+   "camSide1": 74.7,
+   "camLensH": 5.68,
+   "camSource": "scaled",
+   "speaker": [
+    24.34,
+    50.36
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-air.pdf"
+  },
+  {
+   "id": "iphone-17-pro",
+   "brand": "Apple",
+   "name": "iPhone 17 Pro",
+   "len": 150.01,
+   "wid": 71.85,
+   "thk": 8.75,
+   "corner": [
+    [
+     0.0,
+     19.43
+    ],
+    [
+     0.04,
+     13.9
+    ],
+    [
+     0.92,
+     8.46
+    ],
+    [
+     3.8,
+     3.8
+    ],
+    [
+     8.46,
+     0.92
+    ],
+    [
+     13.9,
+     0.04
+    ],
+    [
+     19.43,
+     0.0
+    ]
+   ],
+   "activeLen": 144.73,
+   "activeWid": 66.57,
+   "sideBtnC": 55.53,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.375,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.28,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.43,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.63,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 98.4,
+   "portZ": 4.375,
+   "connector": "usb-c",
+   "camTop0": 0,
+   "camTop1": 50,
+   "camSide0": 0,
+   "camSide1": 71.85,
+   "camLensH": 4.43,
+   "camSource": "scaled",
+   "speaker": [
+    15.4,
+    56.45
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17-pro.pdf"
+  },
+  {
+   "id": "iphone-17-pro-max",
+   "brand": "Apple",
+   "name": "iPhone 17 Pro Max",
+   "len": 163.43,
+   "wid": 77.98,
+   "thk": 8.75,
+   "corner": [
+    [
+     0.0,
+     19.43
+    ],
+    [
+     0.04,
+     13.9
+    ],
+    [
+     0.92,
+     8.46
+    ],
+    [
+     3.8,
+     3.8
+    ],
+    [
+     8.46,
+     0.92
+    ],
+    [
+     13.9,
+     0.04
+    ],
+    [
+     19.43,
+     0.0
+    ]
+   ],
+   "activeLen": 158.31,
+   "activeWid": 72.86,
+   "sideBtnC": 55.53,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.375,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.28,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.43,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.63,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 111.82,
+   "portZ": 4.375,
+   "connector": "usb-c",
+   "camTop0": 0,
+   "camTop1": 50,
+   "camSide0": 0,
+   "camSide1": 77.98,
+   "camLensH": 4.43,
+   "camSource": "scaled",
+   "speaker": [
+    15.41,
+    62.57
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17-pro-max.pdf"
+  },
+  {
+   "id": "iphone-18-pro",
+   "brand": "Apple",
+   "name": "iPhone 18 Pro",
+   "len": 150.01,
+   "wid": 71.85,
+   "thk": 8.75,
+   "corner": [
+    [
+     0.0,
+     19.43
+    ],
+    [
+     0.04,
+     13.9
+    ],
+    [
+     0.92,
+     8.46
+    ],
+    [
+     3.8,
+     3.8
+    ],
+    [
+     8.46,
+     0.92
+    ],
+    [
+     13.9,
+     0.04
+    ],
+    [
+     19.43,
+     0.0
+    ]
+   ],
+   "activeLen": 144.73,
+   "activeWid": 66.57,
+   "sideBtnC": 55.53,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.375,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.28,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.43,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.63,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 98.4,
+   "portZ": 4.375,
+   "connector": "usb-c",
+   "camTop0": 0,
+   "camTop1": 50,
+   "camSide0": 0,
+   "camSide1": 71.85,
+   "camLensH": 4.89,
+   "camSource": "scaled",
+   "speaker": [
+    15.4,
+    56.45
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-18-pro.pdf"
+  },
+  {
+   "id": "iphone-18-pro-max",
+   "brand": "Apple",
+   "name": "iPhone 18 Pro Max",
+   "len": 163.43,
+   "wid": 77.98,
+   "thk": 8.75,
+   "corner": [
+    [
+     0.0,
+     19.43
+    ],
+    [
+     0.04,
+     13.9
+    ],
+    [
+     0.92,
+     8.46
+    ],
+    [
+     3.8,
+     3.8
+    ],
+    [
+     8.46,
+     0.92
+    ],
+    [
+     13.9,
+     0.04
+    ],
+    [
+     19.43,
+     0.0
+    ]
+   ],
+   "activeLen": 158.31,
+   "activeWid": 72.86,
+   "sideBtnC": 55.53,
+   "sideBtnHalf": 8.85,
+   "sideBtnProud": 0.45,
+   "btnZ": 4.375,
+   "lowerButtons": [
+    {
+     "kind": "action",
+     "c": 34.28,
+     "half": 3.45,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_up",
+     "c": 48.43,
+     "half": 5.6,
+     "proud": 0.45
+    },
+    {
+     "kind": "vol_down",
+     "c": 62.63,
+     "half": 5.6,
+     "proud": 0.45
+    }
+   ],
+   "cameraControl": 111.82,
+   "portZ": 4.375,
+   "connector": "usb-c",
+   "camTop0": 0,
+   "camTop1": 50,
+   "camSide0": 0,
+   "camSide1": 77.98,
+   "camLensH": 4.89,
+   "camSource": "scaled",
+   "speaker": [
+    15.4,
+    62.58
+   ],
+   "source": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-18-pro-max.pdf"
+  }
+ ],
+ "partial": [
+  {
+   "id": "galaxy-s20",
+   "brand": "Samsung",
+   "name": "Galaxy S20",
+   "len": 151.7,
+   "wid": 69.1,
+   "thk": 7.9,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/uk/introducing-the-samsung-galaxy-s20-change-the-way-you-experience-the-world"
+  },
+  {
+   "id": "galaxy-s21",
+   "brand": "Samsung",
+   "name": "Galaxy S21",
+   "len": 151.7,
+   "wid": 71.2,
+   "thk": 7.9,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/ca/make-every-day-epic-with-samsung-galaxy-s21-5g-and-galaxy-s21-5g"
+  },
+  {
+   "id": "galaxy-s21-plus",
+   "brand": "Samsung",
+   "name": "Galaxy S21+",
+   "len": 161.5,
+   "wid": 75.6,
+   "thk": 7.8,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/ca/make-every-day-epic-with-samsung-galaxy-s21-5g-and-galaxy-s21-5g"
+  },
+  {
+   "id": "galaxy-s22",
+   "brand": "Samsung",
+   "name": "Galaxy S22",
+   "len": 146.0,
+   "wid": 70.6,
+   "thk": 7.6,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/new-samsung-galaxy-s22-s22-deliver-revolutionary-camera-experiences-day-night/"
+  },
+  {
+   "id": "galaxy-s22-plus",
+   "brand": "Samsung",
+   "name": "Galaxy S22+",
+   "len": 157.4,
+   "wid": 75.8,
+   "thk": 7.6,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/new-samsung-galaxy-s22-s22-deliver-revolutionary-camera-experiences-day-night/"
+  },
+  {
+   "id": "galaxy-s23",
+   "brand": "Samsung",
+   "name": "Galaxy S23",
+   "len": 146.3,
+   "wid": 70.9,
+   "thk": 7.6,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/enter-new-era-of-mobile-ai-samsung-galaxy-s24-series/"
+  },
+  {
+   "id": "galaxy-s23-plus",
+   "brand": "Samsung",
+   "name": "Galaxy S23+",
+   "len": 157.8,
+   "wid": 76.2,
+   "thk": 7.6,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/enter-new-era-of-mobile-ai-samsung-galaxy-s24-series/"
+  },
+  {
+   "id": "galaxy-s24",
+   "brand": "Samsung",
+   "name": "Galaxy S24",
+   "len": 147.0,
+   "wid": 70.6,
+   "thk": 7.6,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/enter-new-era-of-mobile-ai-samsung-galaxy-s24-series/"
+  },
+  {
+   "id": "galaxy-s24-plus",
+   "brand": "Samsung",
+   "name": "Galaxy S24+",
+   "len": 158.5,
+   "wid": 75.9,
+   "thk": 7.7,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/enter-new-era-of-mobile-ai-samsung-galaxy-s24-series/"
+  },
+  {
+   "id": "galaxy-s25",
+   "brand": "Samsung",
+   "name": "Galaxy S25",
+   "len": 146.9,
+   "wid": 70.5,
+   "thk": 7.2,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/"
+  },
+  {
+   "id": "galaxy-s25-plus",
+   "brand": "Samsung",
+   "name": "Galaxy S25+",
+   "len": 158.4,
+   "wid": 75.8,
+   "thk": 7.3,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/"
+  },
+  {
+   "id": "galaxy-s25-ultra",
+   "brand": "Samsung",
+   "name": "Galaxy S25 Ultra",
+   "len": 162.8,
+   "wid": 77.6,
+   "thk": 8.2,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/us/samsung-galaxy-s25-series-sets-standard-of-ai-phone-true-ai-companion-unpacked2025/"
+  },
+  {
+   "id": "galaxy-s26",
+   "brand": "Samsung",
+   "name": "Galaxy S26",
+   "len": 149.6,
+   "wid": 71.7,
+   "thk": 7.2,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet"
+  },
+  {
+   "id": "galaxy-s26-plus",
+   "brand": "Samsung",
+   "name": "Galaxy S26+",
+   "len": 158.4,
+   "wid": 75.8,
+   "thk": 7.3,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet"
+  },
+  {
+   "id": "galaxy-s26-ultra",
+   "brand": "Samsung",
+   "name": "Galaxy S26 Ultra",
+   "len": 163.6,
+   "wid": 78.1,
+   "thk": 7.9,
+   "connector": "usb-c",
+   "source": "https://news.samsung.com/global/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet"
+  },
+  {
+   "id": "pixel-6",
+   "brand": "Google",
+   "name": "Pixel 6",
+   "len": 158.6,
+   "wid": 74.8,
+   "thk": 8.9,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-6a",
+   "brand": "Google",
+   "name": "Pixel 6a",
+   "len": 152.2,
+   "wid": 71.8,
+   "thk": 8.9,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-7",
+   "brand": "Google",
+   "name": "Pixel 7",
+   "len": 155.6,
+   "wid": 73.2,
+   "thk": 8.7,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-7a",
+   "brand": "Google",
+   "name": "Pixel 7a",
+   "len": 152,
+   "wid": 72.9,
+   "thk": 9.0,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-8",
+   "brand": "Google",
+   "name": "Pixel 8",
+   "len": 150.5,
+   "wid": 70.8,
+   "thk": 8.9,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-8a",
+   "brand": "Google",
+   "name": "Pixel 8a",
+   "len": 152.1,
+   "wid": 72.7,
+   "thk": 8.9,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-8-pro",
+   "brand": "Google",
+   "name": "Pixel 8 Pro",
+   "len": 162.6,
+   "wid": 76.5,
+   "thk": 8.8,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-9",
+   "brand": "Google",
+   "name": "Pixel 9",
+   "len": 152.8,
+   "wid": 72.0,
+   "thk": 8.5,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-9a",
+   "brand": "Google",
+   "name": "Pixel 9a",
+   "len": 154.7,
+   "wid": 73.3,
+   "thk": 8.9,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-9-pro",
+   "brand": "Google",
+   "name": "Pixel 9 Pro",
+   "len": 152.8,
+   "wid": 72.0,
+   "thk": 8.5,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-9-pro-xl",
+   "brand": "Google",
+   "name": "Pixel 9 Pro XL",
+   "len": 162.8,
+   "wid": 76.6,
+   "thk": 8.5,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-10",
+   "brand": "Google",
+   "name": "Pixel 10",
+   "len": 152.8,
+   "wid": 72.0,
+   "thk": 8.6,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-10a",
+   "brand": "Google",
+   "name": "Pixel 10a",
+   "len": 153.9,
+   "wid": 73.0,
+   "thk": 9.0,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-10-pro",
+   "brand": "Google",
+   "name": "Pixel 10 Pro",
+   "len": 152.8,
+   "wid": 72.0,
+   "thk": 8.6,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-10-pro-xl",
+   "brand": "Google",
+   "name": "Pixel 10 Pro XL",
+   "len": 162.8,
+   "wid": 76.6,
+   "thk": 8.5,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-11",
+   "brand": "Google",
+   "name": "Pixel 11",
+   "len": 152.8,
+   "wid": 72.0,
+   "thk": 8.6,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-11-pro",
+   "brand": "Google",
+   "name": "Pixel 11 Pro",
+   "len": 152.7,
+   "wid": 71.9,
+   "thk": 8.4,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  },
+  {
+   "id": "pixel-11-pro-xl",
+   "brand": "Google",
+   "name": "Pixel 11 Pro XL",
+   "len": 162.7,
+   "wid": 76.5,
+   "thk": 8.5,
+   "connector": "usb-c",
+   "source": "https://support.google.com/pixelphone/answer/7158570"
+  }
+ ]
+}

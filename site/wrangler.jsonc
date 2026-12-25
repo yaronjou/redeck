@@ -1,0 +1,11 @@
+// Cloudflare: static files only, no Worker code and no data. Requests to static files are free.
+// First: npm run build && npm run check:publish. Then: npx wrangler deploy
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "redeck-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "redeck.yaronjourno.com", "custom_domain": true }]
+}

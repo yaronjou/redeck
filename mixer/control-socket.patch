@@ -1,0 +1,583 @@
+diff --git a/Sources/Vorssaint/Control/ControlCommands.swift b/Sources/Vorssaint/Control/ControlCommands.swift
+new file mode 100644
+index 0000000..bcc0952
+--- /dev/null
++++ b/Sources/Vorssaint/Control/ControlCommands.swift
+@@ -0,0 +1,78 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++// DeckTools: the complete list of what the control socket can read and do. Anything not listed is refused.
++
++#if VORSSAINT_LOCAL
++import AppKit
++
++/// Main thread only.
++enum ControlCommands {
++    static func answer(_ request: [String: Any]) -> [String: Any] {
++        switch request["cmd"] as? String {
++        case "list": return ok(["app": AppInfo.name, "version": AppInfo.version, "features": features()])
++        case "state": return ok(["state": state()])
++        case "do":
++            if let problem = perform(request) { return ControlServer.failure(problem) }
++            return ok(["state": state()])
++        default: return ControlServer.failure("unknown-command")
++        }
++    }
++
++    private static func ok(_ more: [String: Any]) -> [String: Any] {
++        more.merging(["ok": true, "v": ControlServer.version]) { $1 }
++    }
++
++    private static func features() -> [String: Any] {
++        ["keepAwake": ["available": AppFeature.keepAwake.isAvailable, "actions": ["on", "off"]],
++         "mixer": ["available": AppFeature.mixer.isAvailable && AppVolumeMixer.isSupported, "actions": ["volume", "mute"]]]
++    }
++
++    private static var lastMixerRefresh = Date.distantPast
++
++    private static func state() -> [String: Any] {
++        var out: [String: Any] = [:]
++        if AppFeature.keepAwake.isAvailable {
++            let k = KeepAwakeManager.shared
++            var s: [String: Any] = ["on": k.isActive]
++            if let end = k.endDate { s["until"] = end.timeIntervalSince1970 * 1000 }
++            out["keepAwake"] = s
++        }
++        if AppFeature.mixer.isAvailable, AppVolumeMixer.isSupported {
++            let m = AppVolumeMixer.shared
++            if Date().timeIntervalSince(lastMixerRefresh) > 1.5 { lastMixerRefresh = Date(); m.refreshApps() }   // shows in the next answer
++            out["mixer"] = ["needsPermission": m.needsPermission, "apps": m.apps.map { a -> [String: Any] in
++                ["id": a.id, "name": a.name, "volume": a.volume, "playing": a.isPlaying, "locked": a.isBypassed,
++                 "path": NSRunningApplication(processIdentifier: a.ownerPid)?.bundleURL?.path ?? ""]
++            }]
++        }
++        return out
++    }
++
++    /// nil when done, otherwise why not.
++    private static func perform(_ r: [String: Any]) -> String? {
++        let action = r["action"] as? String
++        switch r["feature"] as? String {
++        case "keepAwake":
++            guard AppFeature.keepAwake.isAvailable else { return "unavailable" }
++            let k = KeepAwakeManager.shared
++            switch action {
++            case "on": if !k.isActive { k.toggle() }; return k.isActive ? nil : "failed"
++            case "off": if k.isActive { k.toggle() }; return k.isActive ? "failed" : nil
++            default: return "unknown-action"
++            }
++        case "mixer":
++            guard AppFeature.mixer.isAvailable, AppVolumeMixer.isSupported else { return "unavailable" }
++            guard action == "volume" || action == "mute" else { return "unknown-action" }
++            let m = AppVolumeMixer.shared
++            guard let app = m.apps.first(where: { $0.id == r["id"] as? String }) else { return "unknown-app" }
++            guard !app.isBypassed else { return "locked" }
++            if action == "mute" { m.toggleMute(app); return nil }
++            // Never louder than the app's own level from here: boosting stays on the Mac.
++            guard let n = r["value"] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), n.doubleValue.isFinite,
++                  (0...1).contains(n.doubleValue) else { return "bad-value" }
++            m.setVolume(n.doubleValue, for: app)
++            return nil
++        default: return "unknown-feature"
++        }
++    }
++}
++#endif
+diff --git a/Sources/Vorssaint/Control/ControlServer.swift b/Sources/Vorssaint/Control/ControlServer.swift
+new file mode 100644
+index 0000000..7353b40
+--- /dev/null
++++ b/Sources/Vorssaint/Control/ControlServer.swift
+@@ -0,0 +1,119 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++// DeckTools: lets PhoneDeck on this Mac see and control a fixed set of features.
++
++#if VORSSAINT_LOCAL
++import AppKit
++
++/// One request per connection on a Unix socket in the app's private folder: a line of JSON in, a line of JSON out.
++/// There is no network port. The folder is owner-only and the caller must run as the same user.
++///   {"v":1,"cmd":"list"}   {"v":1,"cmd":"state"}
++///   {"v":1,"cmd":"do","feature":"mixer","action":"volume","id":"com.spotify.client","value":0.4}
++final class ControlServer {
++    static let shared = ControlServer()
++    static let version = 1
++    private static let maximumRequest = 4096
++
++    private var listener: Int32 = -1
++    private var path = ""
++    private let accepting = DispatchQueue(label: "local.decktools.control.accept")
++    private let serving = DispatchQueue(label: "local.decktools.control.serve", attributes: .concurrent)
++    private let slots = DispatchSemaphore(value: 8)
++
++    /// Follows the app's own launch and quit, so the only line in Vorssaint's code is the call in main.swift.
++    func arm() {
++        let center = NotificationCenter.default
++        center.addObserver(forName: NSApplication.didFinishLaunchingNotification, object: nil, queue: .main) { _ in ControlServer.shared.start() }
++        center.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in ControlServer.shared.stop() }
++    }
++
++    func start() {
++        guard listener < 0, let folder = PrivateFileStore.containerURL, PrivateFileStore.createDirectory(at: folder) else { return }
++        path = folder.appendingPathComponent("control.sock").path
++        guard var address = Self.address(path) else { return NSLog("DeckTools control: socket path is too long") }
++        // A socket that still answers belongs to a running copy; one that doesn't was left behind by a crash.
++        let probe = socket(AF_UNIX, SOCK_STREAM, 0)
++        let taken = Self.withSockaddr(&address) { connect(probe, $0, $1) } == 0
++        close(probe)
++        guard !taken else { return NSLog("DeckTools control: another copy is already listening") }
++        unlink(path)
++        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
++        guard fd >= 0 else { return }
++        let mask = umask(0o177)
++        let bound = Self.withSockaddr(&address) { bind(fd, $0, $1) } == 0
++        umask(mask)
++        guard bound, chmod(path, 0o600) == 0, listen(fd, 8) == 0 else { close(fd); return NSLog("DeckTools control: could not listen") }
++        _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
++        listener = fd
++        accepting.async { [self] in
++            while true {
++                let client = accept(fd, nil, nil)
++                if client < 0 { if errno == EINTR || errno == ECONNABORTED { continue }; return }
++                slots.wait()
++                serving.async { self.serve(client); close(client); self.slots.signal() }
++            }
++        }
++    }
++
++    func stop() {
++        guard listener >= 0 else { return }
++        close(listener); listener = -1
++        unlink(path)
++    }
++
++    // MARK: One request
++
++    private func serve(_ fd: Int32) {
++        var one: Int32 = 1, limit = timeval(tv_sec: 2, tv_usec: 0)
++        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
++        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
++        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
++        var uid = uid_t.max, gid = gid_t.max
++        guard getpeereid(fd, &uid, &gid) == 0, uid == getuid() else { return }
++        var data = Data(), chunk = [UInt8](repeating: 0, count: 1024)
++        while !data.contains(10) {
++            let n = read(fd, &chunk, chunk.count)
++            guard n > 0 else { break }
++            data.append(contentsOf: chunk[0..<n])
++            guard data.count <= Self.maximumRequest else { return send(fd, Self.failure("too-long")) }
++        }
++        let line = data.prefix { $0 != 10 }
++        guard let request = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any] else { return send(fd, Self.failure("bad-json")) }
++        guard (request["v"] as? NSNumber)?.intValue == Self.version else { return send(fd, Self.failure("bad-version")) }
++        // The services live on the main thread. If it is busy, say so instead of holding the caller.
++        let box = Answer(), done = DispatchSemaphore(value: 0)
++        DispatchQueue.main.async { box.value = ControlCommands.answer(request); done.signal() }
++        send(fd, done.wait(timeout: .now() + 3) == .success ? box.value : Self.failure("busy"))
++    }
++
++    private final class Answer { var value: [String: Any] = [:] }
++
++    static func failure(_ why: String) -> [String: Any] { ["ok": false, "v": version, "error": why] }
++
++    private func send(_ fd: Int32, _ answer: [String: Any]) {
++        guard var data = try? JSONSerialization.data(withJSONObject: answer) else { return }
++        data.append(10)
++        data.withUnsafeBytes { raw in
++            var sent = 0
++            while sent < raw.count {
++                let n = write(fd, raw.baseAddress! + sent, raw.count - sent)
++                guard n > 0 else { return }
++                sent += n
++            }
++        }
++    }
++
++    // MARK: Addresses
++
++    private static func address(_ path: String) -> sockaddr_un? {
++        var a = sockaddr_un()
++        a.sun_family = sa_family_t(AF_UNIX)
++        let room = MemoryLayout.size(ofValue: a.sun_path)
++        guard path.utf8.count < room else { return nil }
++        withUnsafeMutablePointer(to: &a.sun_path) { $0.withMemoryRebound(to: CChar.self, capacity: room) { _ = strlcpy($0, path, room) } }
++        return a
++    }
++    private static func withSockaddr(_ a: inout sockaddr_un, _ body: (UnsafePointer<sockaddr>, socklen_t) -> Int32) -> Int32 {
++        withUnsafePointer(to: &a) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { body($0, socklen_t(MemoryLayout<sockaddr_un>.size)) } }
++    }
++}
++#endif
+diff --git a/Sources/Vorssaint/Core/AppInfo.swift b/Sources/Vorssaint/Core/AppInfo.swift
+index 72b278c..51ca388 100644
+--- a/Sources/Vorssaint/Core/AppInfo.swift
++++ b/Sources/Vorssaint/Core/AppInfo.swift
+@@ -5,7 +5,11 @@ import Foundation
+ 
+ /// Static identity of the app, shared by UI, notifications and tooling.
+ enum AppInfo {
++    #if VORSSAINT_LOCAL
++    static let name = "DeckTools"
++    #else
+     static let name = "Vorssaint"
++    #endif
+     static let copyright = "© 2026 Vorssaint"
+     static let websiteURL = URL(string: "https://vorssaint.com")!
+     static let repositoryURL = URL(string: "https://github.com/vorssaint/vorssaint-utils")!
+@@ -22,7 +26,12 @@ enum AppInfo {
+     /// True for the local "Vorssaint (Developer)" build (bundle id ends in `.dev`).
+     /// It is never published and never auto-updates; all work is tested here first.
+     static var isDeveloperBuild: Bool {
+-        (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev")
++        #if VORSSAINT_LOCAL
++        // Built on this Mac: never checks for, downloads or installs an update over itself.
++        return true
++        #else
++        return (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev")
++        #endif
+     }
+ 
+     /// True when the current version is a pre-release (e.g. 3.3.4-beta.1 or 3.3.4-rc.1).
+diff --git a/Sources/Vorssaint/Core/FinderNewFileSupport.swift b/Sources/Vorssaint/Core/FinderNewFileSupport.swift
+index af5ada1..506862a 100644
+--- a/Sources/Vorssaint/Core/FinderNewFileSupport.swift
++++ b/Sources/Vorssaint/Core/FinderNewFileSupport.swift
+@@ -261,6 +261,8 @@ struct FinderNewFileRequest: Codable, Equatable {
+     static var scheme: String {
+         #if VORSSAINT_DEVELOPMENT
+         return "vorssaint-dev-new-file"
++        #elseif VORSSAINT_LOCAL
++        return "decktools-new-file"
+         #else
+         return "vorssaint-new-file"
+         #endif
+@@ -328,6 +330,8 @@ enum FinderNewFileExchange {
+     private static var menuDomain: CFString {
+         #if VORSSAINT_DEVELOPMENT
+         return "com.vorssaint.utils.dev.finder-new-file-menu" as CFString
++        #elseif VORSSAINT_LOCAL
++        return "local.decktools.finder-new-file-menu" as CFString
+         #else
+         return "com.vorssaint.utils.finder-new-file-menu" as CFString
+         #endif
+diff --git a/Sources/Vorssaint/Services/FanControl/FanControlXPC.swift b/Sources/Vorssaint/Services/FanControl/FanControlXPC.swift
+index ec2eb9c..9ce1ebf 100644
+--- a/Sources/Vorssaint/Services/FanControl/FanControlXPC.swift
++++ b/Sources/Vorssaint/Services/FanControl/FanControlXPC.swift
+@@ -12,6 +12,8 @@ enum FanControlIdentifiers {
+ 
+     #if VORSSAINT_DEVELOPMENT
+     static let appBundleID = "com.vorssaint.utils.dev"
++    #elseif VORSSAINT_LOCAL
++    static let appBundleID = "local.decktools"   // the root helper is not part of the local build
+     #else
+     static let appBundleID = "com.vorssaint.utils"
+     #endif
+diff --git a/Sources/Vorssaint/Services/Feedback/FeedbackService.swift b/Sources/Vorssaint/Services/Feedback/FeedbackService.swift
+index e4393fb..d5c9e1b 100644
+--- a/Sources/Vorssaint/Services/Feedback/FeedbackService.swift
++++ b/Sources/Vorssaint/Services/Feedback/FeedbackService.swift
+@@ -77,6 +77,9 @@ final class FeedbackService {
+     func submit(kind: FeedbackKind,
+                 message: String,
+                 diagnostics: FeedbackDiagnostics?) async throws {
++        #if VORSSAINT_LOCAL
++        throw FeedbackError.rejected   // the local build sends nothing to Vorssaint's server
++        #else
+         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+         guard trimmed.utf16.count >= 10, trimmed.utf16.count <= 2_000 else {
+             throw FeedbackError.rejected
+@@ -119,5 +122,6 @@ final class FeedbackService {
+         default:
+             throw FeedbackError.rejected
+         }
++        #endif
+     }
+ }
+diff --git a/Sources/Vorssaint/Services/QuickTools/QuickTogglesSupport.swift b/Sources/Vorssaint/Services/QuickTools/QuickTogglesSupport.swift
+index 4f87004..b440da6 100644
+--- a/Sources/Vorssaint/Services/QuickTools/QuickTogglesSupport.swift
++++ b/Sources/Vorssaint/Services/QuickTools/QuickTogglesSupport.swift
+@@ -109,6 +109,7 @@ enum QuickTogglesSupport {
+     static let vorssaintBundleIdentifiers = [
+         "com.vorssaint.utils",
+         "com.vorssaint.utils.dev",
++        "local.decktools",
+     ]
+ 
+     /// `NSApplication.ActivationPolicy.regular.rawValue`. Kept as an Int so this
+diff --git a/Sources/Vorssaint/Services/QuickTools/ScreenshotShareService.swift b/Sources/Vorssaint/Services/QuickTools/ScreenshotShareService.swift
+index 1b5f8eb..012c22a 100644
+--- a/Sources/Vorssaint/Services/QuickTools/ScreenshotShareService.swift
++++ b/Sources/Vorssaint/Services/QuickTools/ScreenshotShareService.swift
+@@ -75,6 +75,9 @@ final class ScreenshotShareService: ObservableObject {
+ 
+     func createLink(pngData: Data,
+                     duration: ScreenshotShareDuration) async throws -> ScreenshotShareRecord {
++        #if VORSSAINT_LOCAL
++        throw ScreenshotShareError.unavailable   // the local build sends nothing to Vorssaint's server
++        #else
+         guard AppFeature.screenshot.isAvailable,
+               UserDefaults.standard.bool(forKey: DefaultsKey.screenshotSharingEnabled) else {
+             throw ScreenshotShareError.unavailable
+@@ -141,6 +144,7 @@ final class ScreenshotShareService: ObservableObject {
+         records = updated
+         scheduleExpiryRefresh()
+         return record
++        #endif
+     }
+ 
+     func delete(_ record: ScreenshotShareRecord) async throws {
+diff --git a/Sources/Vorssaint/Services/Recorder/RecordingShareService.swift b/Sources/Vorssaint/Services/Recorder/RecordingShareService.swift
+index 648f702..d65fa38 100644
+--- a/Sources/Vorssaint/Services/Recorder/RecordingShareService.swift
++++ b/Sources/Vorssaint/Services/Recorder/RecordingShareService.swift
+@@ -75,6 +75,9 @@ final class RecordingShareService: ObservableObject {
+ 
+     func createLink(artifact: RecorderExporter.ShareArtifact,
+                     duration: RecordingShareDuration) async throws -> RecordingShareRecord {
++        #if VORSSAINT_LOCAL
++        throw RecordingShareError.unavailable   // the local build sends nothing to Vorssaint's server
++        #else
+         defer { artifact.discard() }
+         guard UserDefaults.standard.bool(forKey: DefaultsKey.recorderSharingEnabled) else {
+             throw RecordingShareError.unavailable
+@@ -141,6 +144,7 @@ final class RecordingShareService: ObservableObject {
+         records = updated
+         scheduleExpiryRefresh()
+         return record
++        #endif
+     }
+ 
+     func delete(_ record: RecordingShareRecord) async throws {
+diff --git a/Sources/Vorssaint/main.swift b/Sources/Vorssaint/main.swift
+index 50191ae..4a0bc98 100644
+--- a/Sources/Vorssaint/main.swift
++++ b/Sources/Vorssaint/main.swift
+@@ -40,4 +40,7 @@ let app = NSApplication.shared
+ let delegate = AppDelegate()
+ delegate.configuredFeatureKeys = configuredFeatureKeys
+ app.delegate = delegate
++#if VORSSAINT_LOCAL
++ControlServer.shared.arm()
++#endif
+ app.run()
+diff --git a/Tools/local/MakeLocalIcon.swift b/Tools/local/MakeLocalIcon.swift
+new file mode 100644
+index 0000000..86d7053
+--- /dev/null
++++ b/Tools/local/MakeLocalIcon.swift
+@@ -0,0 +1,40 @@
++// Draws DeckTools' own app and menu bar icons (the Vorssaint artwork is a trademark).
++import AppKit
++
++let out = URL(fileURLWithPath: CommandLine.arguments[1])
++func png(_ px: Int, _ draw: (CGFloat) -> Void) -> Data {
++    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,
++                               hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
++    NSGraphicsContext.saveGraphicsState()
++    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
++    draw(CGFloat(px)); NSGraphicsContext.restoreGraphicsState()
++    return rep.representation(using: .png, properties: [:])!
++}
++/// Three sliders in a square of side `s`.
++func sliders(_ s: CGFloat, inset: CGFloat, line: CGFloat, knob: CGFloat, _ colors: [NSColor], track: NSColor) {
++    for (i, at) in [0.68, 0.32, 0.55].enumerated() {
++        let y = inset + (s - 2 * inset) * (0.88 - 0.38 * CGFloat(i)), w = s - 2 * inset, x = inset + w * at
++        track.setFill(); NSBezierPath(roundedRect: NSRect(x: inset, y: y - line / 2, width: w, height: line), xRadius: line / 2, yRadius: line / 2).fill()
++        colors[i].setFill(); NSBezierPath(ovalIn: NSRect(x: x - knob / 2, y: y - knob / 2, width: knob, height: knob)).fill()
++    }
++}
++func appIcon(_ s: CGFloat) {
++    let box = NSRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)
++    NSGradient(starting: NSColor(srgbRed: 0.23, green: 0.25, blue: 0.31, alpha: 1), ending: NSColor(srgbRed: 0.08, green: 0.09, blue: 0.11, alpha: 1))!
++        .draw(in: NSBezierPath(roundedRect: box, xRadius: s * 0.18, yRadius: s * 0.18), angle: -90)
++    sliders(s, inset: s * 0.25, line: s * 0.035, knob: s * 0.12, [.systemOrange, .systemTeal, .systemGreen], track: NSColor(white: 1, alpha: 0.3))
++}
++let set = FileManager.default.temporaryDirectory.appendingPathComponent("DeckTools-\(getpid()).iconset")
++try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
++for base in [16, 32, 128, 256, 512] { for k in [1, 2] {
++    try png(base * k, appIcon).write(to: set.appendingPathComponent("icon_\(base)x\(base)\(k == 2 ? "@2x" : "").png"))
++} }
++let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
++p.arguments = ["-c", "icns", set.path, "-o", out.appendingPathComponent("AppIcon.icns").path]
++try p.run(); p.waitUntilExit(); try FileManager.default.removeItem(at: set)
++guard p.terminationStatus == 0 else { exit(1) }
++for (name, px) in [("MenuBarIcon", 18), ("MenuBarIcon@2x", 36)] {
++    try png(px) { sliders($0, inset: $0 * 0.1, line: $0 * 0.09, knob: $0 * 0.26, [.black, .black, .black], track: .black) }
++        .write(to: out.appendingPathComponent(name + ".png"))
++}
++try png(512, appIcon).write(to: out.appendingPathComponent("BrandMark.png"))
+diff --git a/Tools/local/build-local.sh b/Tools/local/build-local.sh
+new file mode 100755
+index 0000000..6aadc7f
+--- /dev/null
++++ b/Tools/local/build-local.sh
+@@ -0,0 +1,7 @@
++#!/bin/zsh
++# Builds DeckTools (this Mac's own Vorssaint) with the stable local signature. Does not install or open it.
++set -euo pipefail
++cd "$(dirname "$0")/../.."
++export PATH="/usr/bin:$PATH"
++Tools/local/signing.sh setup
++Tools/local/signing.sh run ./build.sh --local
+diff --git a/Tools/local/install-local.sh b/Tools/local/install-local.sh
+new file mode 100755
+index 0000000..e6d3256
+--- /dev/null
++++ b/Tools/local/install-local.sh
+@@ -0,0 +1,18 @@
++#!/bin/zsh
++# Puts the last local build in /Applications. Quits DeckTools politely, keeps the previous copy, and reopens it.
++set -euo pipefail
++cd "$(dirname "$0")/../.."
++NEW=build/stage/DeckTools.app; DEST=/Applications/DeckTools.app; OLD="$HOME/Library/Application Support/local.decktools/previous.app"
++codesign --verify --deep --strict -R='identifier "local.decktools"' "$NEW"
++swift - <<'SW'
++import AppKit
++let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "local.decktools")
++apps.forEach { $0.terminate() }
++for _ in 0..<100 where apps.contains(where: { !$0.isTerminated }) { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1)) }
++exit(apps.allSatisfy(\.isTerminated) ? 0 : 1)
++SW
++mkdir -p "${OLD:h}"
++if [[ -d "$DEST" ]]; then rm -rf "$OLD"; mv "$DEST" "$OLD"; fi
++ditto "$NEW" "$DEST" && codesign --verify --deep --strict "$DEST" || { rm -rf "$DEST"; mv "$OLD" "$DEST"; open "$DEST"; echo "install failed, previous copy restored" >&2; exit 1; }
++open "$DEST"
++echo "installed"
+diff --git a/Tools/local/signing.sh b/Tools/local/signing.sh
+new file mode 100755
+index 0000000..317f40b
+--- /dev/null
++++ b/Tools/local/signing.sh
+@@ -0,0 +1,54 @@
++#!/bin/zsh
++# Stable local code-signing identity for apps built on this Mac (DeckTools, PhoneDeck).
++#   signing.sh setup             create it once
++#   signing.sh run COMMAND...    run COMMAND while codesign can find the identity
++# The keychain has a random password, kept in the login keychain. It joins the keychain search list
++# only while COMMAND runs, and is locked again afterwards.
++set -euo pipefail
++IDENTITY="Deck Local Signing"
++KC="$HOME/Library/Keychains/deck-local-signing.keychain-db"
++password() { security find-generic-password -a "$USER" -s "$IDENTITY" -w; }
++
++case "${1:-}" in
++setup)
++    if [[ -f "$KC" ]]; then echo "already set up"; exit 0; fi
++    WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT; chmod 700 "$WORK"
++    PASS="$(/usr/bin/openssl rand -hex 24)"
++    cat > "$WORK/c.cnf" <<CNF
++[req]
++distinguished_name = dn
++prompt = no
++[dn]
++CN = $IDENTITY
++[ext]
++keyUsage = critical, digitalSignature
++extendedKeyUsage = critical, codeSigning
++basicConstraints = critical, CA:false
++CNF
++    # The system openssl: files from Homebrew's newer one can't be read by "security import".
++    /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -config "$WORK/c.cnf" -extensions ext \
++        -keyout "$WORK/key.pem" -out "$WORK/cert.pem" 2>/dev/null
++    print -rn -- "$PASS" > "$WORK/pass"
++    /usr/bin/openssl pkcs12 -export -inkey "$WORK/key.pem" -in "$WORK/cert.pem" -name "$IDENTITY" \
++        -out "$WORK/id.p12" -passout "file:$WORK/pass"
++    security add-generic-password -U -a "$USER" -s "$IDENTITY" -D "local signing keychain password" -w "$PASS"
++    security create-keychain -p "$PASS" "$KC"
++    security set-keychain-settings -l -u -t 1800 "$KC"
++    security import "$WORK/id.p12" -k "$KC" -P "$PASS" -T /usr/bin/codesign >/dev/null
++    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PASS" "$KC" >/dev/null 2>&1
++    # create-keychain may add it to the search list; take it out again.
++    others=("${(@f)$(security list-keychains -d user | sed -E 's/^ *"(.*)"$/\1/' | grep -vF "$KC")}")
++    security list-keychains -d user -s "${others[@]}"
++    security lock-keychain "$KC"
++    echo "created: $IDENTITY" ;;
++run)
++    shift
++    [[ -f "$KC" ]] || { echo "run: $0 setup" >&2; exit 1; }
++    before=("${(@f)$(security list-keychains -d user | sed -E 's/^ *"(.*)"$/\1/' | grep -vF "$KC")}")
++    restore() { security list-keychains -d user -s "${before[@]}"; security lock-keychain "$KC" 2>/dev/null || true; }
++    trap restore EXIT; trap 'exit 1' INT TERM HUP
++    security unlock-keychain -p "$(password)" "$KC"
++    security list-keychains -d user -s "${before[@]}" "$KC"
++    "$@" ;;
++*) echo "usage: $0 setup | run COMMAND..." >&2; exit 2 ;;
++esac
+diff --git a/build.sh b/build.sh
+index 1a36397..75779d6 100755
+--- a/build.sh
++++ b/build.sh
+@@ -29,12 +29,14 @@ trap 'exit 1' INT TERM HUP
+ # Flags: --dev builds the local-only "Vorssaint (Developer)" variant (its own
+ # bundle id, so it coexists with the official app); --install puts it in /Applications.
+ DEV=0
++LOCAL=0   # --local: "DeckTools", this Mac's own copy (see Tools/local)
+ INSTALL=0
+ TEST=0
+ TEST_ARGS=()
+ for arg in "$@"; do
+     case "$arg" in
+         --dev)     DEV=1 ;;
++        --local)   LOCAL=1 ;;
+         --install) INSTALL=1 ;;
+         --test)    TEST=1 ;;
+         --test-suite=*) TEST=1; TEST_ARGS+=("--suite=${arg#*=}") ;;
+@@ -49,6 +51,13 @@ if (( DEV )); then
+     BUILD_VARIANT_FLAGS=(-D VORSSAINT_DEVELOPMENT)
+     APP_OPTIMIZATION_FLAGS=(-Onone)
+     BUILD_CONFIGURATION="debug"
++elif (( LOCAL )); then
++    APP_NAME="DeckTools"
++    EXECUTABLE="DeckTools"
++    APP_BUNDLE_ID="local.decktools"
++    BUILD_VARIANT_FLAGS=(-D VORSSAINT_LOCAL)
++    APP_OPTIMIZATION_FLAGS=(-O)
++    BUILD_CONFIGURATION="release"
+ else
+     APP_NAME="Vorssaint"
+     EXECUTABLE="Vorssaint"
+@@ -65,6 +74,8 @@ NOW_PLAYING_ADAPTER="libVorssaintNowPlaying.dylib"
+ TARGET="arm64-apple-macosx14.0"
+ ENTITLEMENTS="Resources/Vorssaint.entitlements"
+ LEGACY_IDENTITY="Vorssaint Utils Signing"
++(( LOCAL )) && LEGACY_IDENTITY="Deck Local Signing"
++if (( LOCAL && INSTALL )); then echo "--local is installed by Tools/local/build-local.sh" >&2; exit 2; fi
+ 
+ developer_id_identity() {
+     security find-identity -v -p codesigning 2>/dev/null \
+@@ -829,6 +840,17 @@ if [[ -d Resources/Images ]]; then
+     mkdir -p "$STAGE/Contents/Resources/Images"
+     cp Resources/Images/* "$STAGE/Contents/Resources/Images/"
+ fi
++if (( LOCAL )); then
++    LOCAL_PLIST="$STAGE/Contents/Info.plist"
++    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $APP_BUNDLE_ID" -c "Set :CFBundleName $APP_NAME" \
++        -c "Set :CFBundleDisplayName $APP_NAME" -c "Set :CFBundleExecutable $EXECUTABLE" -c "Delete :CFBundleIconName" \
++        -c "Set :CFBundleURLTypes:0:CFBundleURLName $APP_BUNDLE_ID.finder-new-file" \
++        -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 decktools-new-file" \
++        -c "Add :VorssaintBuildCommit string 'local $(git rev-parse --short HEAD 2>/dev/null || echo unknown)'" "$LOCAL_PLIST"
++    # No root fan helper and no Finder extension in the local build; its own icons instead of the brand's.
++    rm -rf "$STAGE/Contents/Library" "$STAGE/Contents/PlugIns" "$STAGE/Contents/Resources/Assets.car"
++    swift -sdk "$SDK" Tools/local/MakeLocalIcon.swift "$STAGE/Contents/Resources"
++fi
+ xattr -c -r "$STAGE" 2>/dev/null || true
+ 
+ # Signing, in order of preference:
+@@ -845,10 +867,12 @@ DEVID="$(developer_id_identity)"
+ # Both builds use the same read-only domain for menu presentation; only
+ # the bundle identifier differs. File requests are authenticated separately.
+ cp "$ENTITLEMENTS" "$STAGE/Contents/Resources/Signing.entitlements"
+-FINDER_MENU_ENTITLEMENTS="$FINDER_EXTENSION/Contents/Resources/Signing.entitlements"
+-cp Resources/FinderNewFileExtension/Entitlements.plist "$FINDER_MENU_ENTITLEMENTS"
+-/usr/libexec/PlistBuddy -c 'Add :com.apple.security.temporary-exception.shared-preference.read-only array' "$FINDER_MENU_ENTITLEMENTS"
+-/usr/libexec/PlistBuddy -c "Add :com.apple.security.temporary-exception.shared-preference.read-only:0 string $APP_BUNDLE_ID.finder-new-file-menu" "$FINDER_MENU_ENTITLEMENTS"
++if [[ -d "$FINDER_EXTENSION" ]]; then   # left out of the local build
++    FINDER_MENU_ENTITLEMENTS="$FINDER_EXTENSION/Contents/Resources/Signing.entitlements"
++    cp Resources/FinderNewFileExtension/Entitlements.plist "$FINDER_MENU_ENTITLEMENTS"
++    /usr/libexec/PlistBuddy -c 'Add :com.apple.security.temporary-exception.shared-preference.read-only array' "$FINDER_MENU_ENTITLEMENTS"
++    /usr/libexec/PlistBuddy -c "Add :com.apple.security.temporary-exception.shared-preference.read-only:0 string $APP_BUNDLE_ID.finder-new-file-menu" "$FINDER_MENU_ENTITLEMENTS"
++fi
+ codesign_app() {
+     local target="$1"
+     if [[ -n "$DEVID" ]]; then
