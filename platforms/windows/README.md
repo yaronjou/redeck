@@ -1,0 +1,45 @@
+# Redeck for Windows
+
+One program, `Redeck.exe`, about 85 MB. No installation and no administrator rights. It sits next to the clock, shows a code for the phone, serves the page and controls the computer.
+
+**State: it runs on Windows, in an automatic test on GitHub's machines (Windows Server 2025, build 26100, the same generation as Windows 11 24H2). It was not tried on a home computer or with a real phone.**
+
+| Worked on Windows, 2026-12-25 | Not tried |
+|---|---|
+| Start, the window with the code, pairing, encryption, restart | A real phone on home Wi-Fi, the firewall question |
+| Apps, icons and opening them | Volume, mixer, sound outputs, microphone: the machine has no sound |
+| What plays, its cover, play and pause | Teams buttons, answering Claude's questions |
+| Dark mode, Keep Awake, screen off and on, two windows side by side, full screen | Brightness |
+| Lock: nothing private is shown and actions are refused | Classic Outlook and a calendar address |
+| Claude Code sessions and API value, from made-up files | Claude Code's real files on Windows, Open at Login, Screenshot |
+
+The test is `.github/workflows/windows.yml`. It opens `Redeck.exe`, reads the code from a picture of the screen and acts like a phone.
+
+    windows/build.sh          # makes windows/build/Redeck.exe
+    windows/build.sh test     # what can be tested without Windows
+
+Needs Node 24+ and the .NET 10 SDK. Works on a Mac, on Linux and in Git Bash on Windows.
+
+| Folder | What |
+|---|---|
+| `Core/` | Server, pairing, certificates and everything that doesn't need Windows |
+| `App/` | The Windows parts, the menu next to the clock, two windows |
+| `TestHost/` | The same server with a computer that controls nothing, for the tests |
+
+Settings are in `%LOCALAPPDATA%\Redeck`. The certificate key and the calendar address are encrypted for the Windows account.
+Redeck listens on ports 8190 (encrypted) and 8191 (setup page and certificate), for private addresses only. It goes to the internet only for the calendar address, if the user sets one.
+
+## First try on Windows
+
+1. Copy `Redeck.exe` to the computer. Windows warns about an unknown publisher: More info, Run anyway.
+2. Run `Redeck.exe --check`. It changes nothing, and opens a report without personal details.
+3. Open `Redeck.exe`. The window with the code appears. Allow network access when Windows asks.
+4. Pair a phone and press every tile once.
+
+Look at these first, because they are the most likely to fail:
+
+- Teams buttons, and answering Claude's questions: they depend on how those programs look now.
+- Changing the sound output: Windows has no documented way.
+- Display off on laptops with Modern Standby: the computer may go to sleep and stop answering.
+- The lock: lock Windows and check that the phone shows only the clock.
+- Screenshot, brightness of an external monitor, and arranging windows on two screens.
