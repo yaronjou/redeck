@@ -36,8 +36,8 @@ internal sealed class Updater(string? folder)
         if (Found is not { } n || Busy) return "There is no newer version."; Busy = true; var file = Fresh(Exe);
         try
         {
-            await using (var from = folder is null ? await web.GetStreamAsync($"{Home}/download/v{Show(n.Number)}/Redeck.exe") : File.OpenRead(Path.Combine(folder, "Redeck.exe")))
-                if (!await n.Save(from, file, CancellationToken.None)) return "The download was damaged. Try again later.";
+            await using (var source = folder is null ? await web.GetStreamAsync($"{Home}/download/v{Show(n.Number)}/Redeck.exe") : File.OpenRead(Path.Combine(folder, "Redeck.exe")))
+                if (!await n.Save(source, file, CancellationToken.None)) return "The download was damaged. Try again later.";
             using (var p = Process.Start(new ProcessStartInfo(file, "--starts") { UseShellExecute = false })!)
             {
                 using var time = new CancellationTokenSource(TimeSpan.FromMinutes(2)); try { await p.WaitForExitAsync(time.Token); } catch (OperationCanceledException) { p.Kill(); }
@@ -63,7 +63,10 @@ internal sealed class Updater(string? folder)
     /// <summary>In the replaced file: the downloaded copy is not needed any more.</summary>
     public static async Task Tidy()
     {
-        for (var i = 0; i < 20; i++, await Task.Delay(1000))
+        for (var i = 0; i < 20; i++)
+        {
             try { File.Delete(Fresh(Exe)); File.Delete(Exe + ".part"); return; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            await Task.Delay(1000);
+        }
     }
 }

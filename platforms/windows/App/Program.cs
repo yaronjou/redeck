@@ -32,7 +32,7 @@ internal static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write(e.ExceptionObject.ToString() ?? "");
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; app.DispatcherUnhandledException += (_, e) => { Log.Write(e.Exception); e.Handled = true; };
         if (args is ["--replace", var old]) { Updater.Replace(old); one.ReleaseMutex(); return 0; }
-        updater = new(args is ["--update-from", var from] ? from : null);
+        updater = new(args is ["--update-from", var place] ? place : null);
         if (args is ["--check", ..]) { app.Startup += async (_, _) => { await Check.Run(Folder, show: !args.Contains("quiet")); app.Shutdown(); }; return app.Run(); }
         app.Startup += async (_, _) => { await Start(store); if (server is not null) await Updates(args); };
         app.Exit += (_, _) => { if (tray is not null) tray.Visible = false; };
@@ -58,8 +58,12 @@ internal static class Program
         if (args is ["--updated", var want]) { var done = want == Updater.Show(Updater.Mine); tray.ShowBalloonTip(6000, done ? "Redeck is up to date" : "The update did not work", $"This is version {Updater.Show(Updater.Mine)}.", done ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); }
         _ = Updater.Tidy(); if (args is ["--update-from", _]) { await updater.Look(); await Update(); return; }
         tray.BalloonTipClicked += async (_, _) => { if (offered) await Update(); }; Version? told = null;
-        for (await Task.Delay(TimeSpan.FromMinutes(1)); ; await Task.Delay(TimeSpan.FromHours(6)))
+        await Task.Delay(TimeSpan.FromMinutes(1));
+        while (true)
+        {
             if (await updater.Look() && updater.Found is { } n && n.Number != told) { told = n.Number; Offer(n); }
+            await Task.Delay(TimeSpan.FromHours(6));
+        }
     }
     private static void Tell(string title, string text) { offered = false; tray.ShowBalloonTip(6000, title, text, Forms.ToolTipIcon.Info); }
     private static void Offer(NewVersion n) { Tell($"Redeck {Updater.Show(n.Number)} is ready", (n.News == "" ? "" : n.News + "\n") + "Click here to update."); offered = true; }
