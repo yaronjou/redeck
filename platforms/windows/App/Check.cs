@@ -21,7 +21,7 @@ internal static class Check
         }
         static Task<string> S(object? o) => Task.FromResult(o?.ToString() ?? "nothing");
         var apps = new Apps(); var screen = new Screen(); var agenda = new Agenda();
-        await Try("Start menu", () => S($"{apps.All().Count} apps, {apps.Extra} of them from elsewhere")); await Try("Icons", () => S($"{apps.All().Keys.Take(12).Count(i => apps.Icon(i) is { Length: > 200 })} of 12"));
+        await Try("Start menu", () => S($"{apps.All().Count} apps, {apps.Extra} of them from elsewhere, {apps.Games} Steam games")); await Try("Icons", () => S($"{apps.All().Keys.Take(12).Count(i => apps.Icon(i) is { Length: > 200 })} of 12"));
         await Try("Volume", () => S(Sound.Volume() is not null)); await Try("Microphone", () => S(Sound.MicMuted() is not null)); await Try("Outputs", () => S(Sound.Outputs()["outputs"]!.AsArray().Count)); await Try("Mixer", () => S($"{new Sound(apps).Mixer()["apps"]!.AsArray().Count} apps with sound"));
         await Try("Music", async () => { var m = new Music(apps); await m.Start(); await Task.Delay(1500); return m.Problem is null ? $"player {(m.Now().Count > 0 ? "found" : "none open")}, cover {(m.Art() is null ? "no" : "yes")}" : "not available"; });
         await Try("Monitor inputs", () => { var l = new MonitorInputs().List(); return S($"{l["monitors"]!.AsArray().Count} answer, {l["silent"]} silent"); });

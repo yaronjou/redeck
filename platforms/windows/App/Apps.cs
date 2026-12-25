@@ -9,7 +9,7 @@ using Microsoft.Win32;
 namespace Redeck;
 
 /// <summary>Everything in the Start menu (the shell's own "Applications" folder: desktop programs and Store apps alike), and what it leaves out:
-/// registered browsers and shortcuts to programs. A phone can open only what is listed here; it sends an id, never a path.</summary>
+/// registered browsers, shortcuts to programs and Steam's games. A phone can open only what is listed here; it sends an id, never a path.</summary>
 internal sealed class Apps
 {
     private readonly object gate = new(); private Dictionary<string, string> names = [], files = []; private DateTime readAt;
@@ -31,11 +31,19 @@ internal sealed class Apps
             }
             var more = new Dictionary<string, string>(); var have = found.Values.ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var (name, path) in Elsewhere(have)) if (have.Add(name)) { found["file:" + name] = name; more["file:" + name] = path; }
+            games = 0; foreach (var (id, name) in SteamRoot() is { } root ? Steam.Games(root) : []) if (have.Add(name)) { found["steam:" + id] = name; more["steam:" + id] = "steam://rungameid/" + id; games++; }
             files = more; return names = found;
         }
     }
     /// <summary>For the check: how many came from outside the Start menu's own list.</summary>
     public int Extra => files.Count;
+    public int Games => games; private int games;
+
+    private static string? SteamRoot()
+    {
+        using var mine = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"); using var all = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam");
+        return new[] { mine?.GetValue("SteamPath") as string, all?.GetValue("InstallPath") as string }.FirstOrDefault(p => !string.IsNullOrEmpty(p) && Directory.Exists(p));
+    }
 
     /// <summary>A browser installed for one folder only, or a program with just a desktop icon, is not in the shell's list.</summary>
     private static List<(string Name, string Path)> Elsewhere(HashSet<string> have)
@@ -80,6 +88,7 @@ internal sealed class Apps
     public bool Open(string id)
     {
         if (!All().ContainsKey(id) || id.Contains('"')) return false;
+        if (id.StartsWith("steam:")) return Shell.Open(Place(id));
         using var p = Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Place(id)}\"") { UseShellExecute = false });   // Explorer brings the window to the front
         return true;
     }
@@ -89,7 +98,32 @@ internal sealed class Apps
     {
         string path; lock (gate) { if (icons.TryGetValue(id, out var hit)) return hit; if (!programs.TryGetValue(id, out path!)) path = names.ContainsKey(id) || All().ContainsKey(id) ? Place(id) : ""; }
         if (path == "") return null;
-        try { var png = Draw(path); if (png is not null) lock (gate) icons[id] = png; return png; } catch (Exception e) when (e is COMException or IOException) { return null; }
+        try
+        {
+            byte[]? png = null;
+            if (id.StartsWith("steam:") && SteamRoot() is { } root) { path = Path.Combine(root, "steam.exe"); if (Steam.Cover(root, id[6..]) is { } cover) png = Cover(cover); }
+            png ??= Draw(path); if (png is not null) lock (gate) icons[id] = png; return png;
+        }
+        catch (Exception e) when (e is COMException or IOException) { return null; }
+    }
+
+    /// <summary>A square of the picture, with round corners, as large as the other icons.</summary>
+    private static byte[]? Cover(string file)
+    {
+        const int px = 256, art = 212, edge = (px - art) / 2; const double round = 46;
+        try
+        {
+            using var s = File.OpenRead(file); var f = BitmapDecoder.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0]; var side = Math.Min(f.PixelWidth, f.PixelHeight);
+            var part = new CroppedBitmap(f, new((f.PixelWidth - side) / 2, (f.PixelHeight - side) / 3, side, side)); var small = new FormatConvertedBitmap(new TransformedBitmap(part, new ScaleTransform((double)art / side, (double)art / side)), PixelFormats.Pbgra32, null, 0);
+            int w = Math.Min(art, small.PixelWidth), h = Math.Min(art, small.PixelHeight); var bits = new byte[px * px * 4]; small.CopyPixels(new(0, 0, w, h), bits, px * 4, (edge * px + edge) * 4);
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+            {
+                double dx = Math.Max(0, Math.Max(round - x - .5, x + .5 - (w - round))), dy = Math.Max(0, Math.Max(round - y - .5, y + .5 - (h - round))), keep = Math.Clamp(round - Math.Sqrt(dx * dx + dy * dy) + .5, 0, 1);
+                if (keep < 1) for (var c = 0; c < 4; c++) { var at = ((y + edge) * px + edge + x) * 4 + c; bits[at] = (byte)(bits[at] * keep); }
+            }
+            var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(px, px, 96, 96, PixelFormats.Pbgra32, null, bits, px * 4))); using var m = new MemoryStream(); enc.Save(m); return m.ToArray();
+        }
+        catch (Exception e) when (e is IOException or NotSupportedException or ArgumentException or FormatException or UnauthorizedAccessException or COMException) { return null; }
     }
 
     private static byte[]? Draw(string path)

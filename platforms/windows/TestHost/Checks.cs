@@ -13,8 +13,18 @@ static class Checks
     public static async Task<int> Run()
     {
         var dir = Directory.CreateTempSubdirectory("redeck-check-").FullName;
-        try { Links(); Monitors(); await Updates(dir); Calendar(); Sessions(Path.Combine(dir, "home")); Usage(Path.Combine(dir, "home"), Path.Combine(dir, "u")); await Timer(); await HookTrip(Path.Combine(dir, "h")); await Call(Path.Combine(dir, "d")); } finally { Directory.Delete(dir, true); }
+        try { Links(); Monitors(); Games(Path.Combine(dir, "steam"), Path.Combine(dir, "drive two")); await Updates(dir); Calendar(); Sessions(Path.Combine(dir, "home")); Usage(Path.Combine(dir, "home"), Path.Combine(dir, "u")); await Timer(); await HookTrip(Path.Combine(dir, "h")); await Call(Path.Combine(dir, "d")); } finally { Directory.Delete(dir, true); }
         Console.WriteLine(bad == 0 ? "All good" : $"{bad} failed"); return bad;
+    }
+
+    private static void Games(string root, string other)
+    {
+        static void Put(string folder, string id, string name, int state) { Directory.CreateDirectory(Path.Combine(folder, "steamapps")); File.WriteAllText(Path.Combine(folder, "steamapps", $"appmanifest_{id}.acf"), $"\"AppState\"\n{{\n\t\"appid\"\t\t\"{id}\"\n\t\"name\"\t\t\"{name}\"\n\t\"StateFlags\"\t\t\"{state}\"\n\t\"UserConfig\"\n\t{{\n\t\t\"name\"\t\t\"other\"\n\t}}\n}}\n"); }
+        Is(Steam.Games(root).Count, 0, "no Steam, no games"); Put(root, "11", "Paper Kites", 4); Put(root, "228980", "Steamworks Common Redistributables", 4); Put(root, "12", "Half Loaded", 1026); Put(other, "13", "The \\\"Quiet\\\" Harbour", 6);
+        File.WriteAllText(Path.Combine(root, "steamapps", "libraryfolders.vdf"), $"\"libraryfolders\"\n{{\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{other.Replace("\\", "\\\\")}\"\n\t}}\n\t\"2\"\n\t{{\n\t\t\"path\"\t\t\"{(root + "-gone").Replace("\\", "\\\\")}\"\n\t}}\n}}\n");
+        Is(string.Join(", ", Steam.Games(root).OrderBy(g => g.Id).Select(g => g.Id + " " + g.Name)), "11 Paper Kites, 13 The \"Quiet\" Harbour", "installed Steam games on every drive");
+        Is(Steam.Cover(root, "11"), null, "no cover yet"); var cache = Path.Combine(root, "appcache", "librarycache"); var deep = Path.Combine(cache, "11", "ab12"); Directory.CreateDirectory(deep); File.WriteAllText(Path.Combine(cache, "13_library_600x900.jpg"), ""); File.WriteAllText(Path.Combine(deep, "library_600x900.jpg"), "");
+        Is((Path.GetFileName(Path.GetDirectoryName(Steam.Cover(root, "11"))), Path.GetFileName(Steam.Cover(root, "13"))), ("ab12", "13_library_600x900.jpg"), "their covers, new and old places");
     }
 
     private static async Task Updates(string dir)
