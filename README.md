@@ -4,6 +4,8 @@ An old iPhone on your desk becomes a control deck for your Mac: music, a volume 
 
 ![A phone in the printed stand, showing the deck](docs/img/stand.jpg)
 
+Try the deck and make a stand: **https://redeck.yaronjourno.com**
+
 | Main | A question from Claude Code |
 |---|---|
 | ![Now playing, volume, apps and sessions](docs/img/main.png) | ![A question with two answers to tap](docs/img/question.png) |
@@ -19,11 +21,13 @@ An old iPhone on your desk becomes a control deck for your Mac: music, a volume 
 | [`deck/`](deck/) | The Mac app and the deck's page, a fork of [OldPhoneDeck](https://github.com/GLAUCOMA82/OldPhoneDeck) | MIT |
 | [`site/`](site/) | The website with the stand generator. Static, no server, no tracking | MIT |
 | [`stand/`](stand/) | The generated files for the iPhone 12, and how the stand is designed | MIT |
-| [`mixer/`](mixer/) | How the optional per-app volume mixer connects. The mixer itself is a separate GPL-3.0 program | see the folder |
+| [`mixer/`](mixer/) | How the optional per-app volume mixer connects. The mixer itself is a separate GPL-3.0 program | GPL-3.0 for the patch, see the folder |
 
 ## Start
 
-Works today: an iPhone with a Mac.
+Works today: an iPhone with a Mac. Installing on a clean Mac has not been tested yet.
+
+A trial version for Windows is in the [`platforms`](https://github.com/yaronjou/redeck/tree/platforms/platforms/windows) branch. It ran only on a test machine: a real phone, sound and Teams have not been tested there.
 
 There is no app to download. You clone the code and build it on your own Mac.
 
