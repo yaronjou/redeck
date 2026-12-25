@@ -39,7 +39,7 @@ for (const [a, b] of [
   ["Object.entries(PD.WIDGETS).forEach(([k, w]) => {\n", "Object.entries(PD.WIDGETS).forEach(([k, w]) => {\n      " + usable("{ t: 'w', w: k }") + '\n'],
   ["      if (a.old) return;\n", "      if (a.old) return; " + usable("{ t: 'action', a: k }") + '\n'],
   ['<span class="ltab" data-tab="projects">Claude Code</span>', ''],
-  ['phone<b>deck</b> <span style="color:var(--muted);font-weight:500">Command Center</span>', 'Redeck <span style="color:var(--muted);font-weight:500">Edit Pages</span>'],
+  ['Re<b>deck</b> <span style="color:var(--muted);font-weight:500">Command Center</span>', 'Redeck <span style="color:var(--muted);font-weight:500">Edit Pages</span>'],
   ['</head>', '<style>#shortcut, .nav[data-pane="notes"], .nav[data-pane="connect"] { display: none !important; }</style>\n</head>'],
 ]) {
   if (ed.split(a).length !== 2) throw new Error('The page editor changed, check this patch: ' + a); ed = ed.replace(a, () => b);
