@@ -27,7 +27,7 @@ function call(m, p, { body, auth = token, headers = {}, raw } = {}) {
 
 /** The C# server as its own program, told what to do through its standard input. */
 async function program() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'redeck-test-')), port = 20000 + Math.floor(Math.random() * 20000) * 2, p = spawn('dotnet', [dll, dir, port], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'redeck-test-')), port = 20000 + Math.floor(Math.random() * 10000) * 2, p = spawn('dotnet', [dll, dir, port], { stdio: ['pipe', 'pipe', 'inherit'] });
   const lines = readline.createInterface({ input: p.stdout })[Symbol.asyncIterator](), next = async () => (await lines.next()).value, say = l => { p.stdin.write(l + '\n'); return next(); };
   assert.equal(await next(), 'ready');
   return { dir, port, ca: fs.readFileSync(path.join(dir, 'ca.pem')), openPairing: s => say(`pair ${s ?? ''}`.trim()), lock: v => say(v ? 'lock' : 'unlock'), from: a => say('from ' + a), editor: () => say('editor'), stop: () => { p.kill('SIGKILL'); lines.return?.(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); } };
