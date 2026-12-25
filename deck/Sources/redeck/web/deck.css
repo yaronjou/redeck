@@ -237,7 +237,7 @@
 .pd .w-music .ti { font-size: 1em; font-weight: 600; line-height: 1.25; }
 .pd .w-music .ar { font-size: .88em; color: var(--label2); margin-top: .1em; line-height: 1.3; }
 .pd .w-music .prog { height: .3em; border-radius: .15em; background: var(--label4); overflow: hidden; margin-top: .75em; -webkit-flex: none; flex: none; }
-.pd .w-music .prog i { display: block; height: 100%; width: 0; background: var(--label); }
+.pd .w-music .prog i { display: block; height: 100%; width: 0; background: var(--pg, var(--label)); }
 .pd .w-music .btns { -webkit-justify-content: center; justify-content: center; }
 .pd .w-music .btns .mb { margin: 0 .55em; }
 .pd .w-music .player { height: 100%; -webkit-justify-content: center; justify-content: center; min-width: 0; }
@@ -832,7 +832,7 @@
 .pd-phone.fx .pbar:before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; background: radial-gradient(circle 70px at var(--tx, 50%) 50%, rgba(var(--rm),.38), rgba(var(--rm),0)); opacity: 0; transition: opacity .35s; pointer-events: none; }
 .pd-phone.fx .pbar.hold:before { opacity: 1; transition-duration: .08s; }
 .pd-phone.fx .pbar { -webkit-transform-origin: 50% 60%; transform-origin: 50% 60%; } .pd-phone.fx .pbar.hold { -webkit-transform: scale(1.03, 1.06); transform: scale(1.03, 1.06); }
-.pd-phone.fx .pbar .pill { position: absolute; left: 4px; top: 4px; width: 108px; height: 42px; padding: 0; border-radius: 99px; background: rgba(var(--rm),.2); box-shadow: inset 0 .8px 0 rgba(var(--rm),.5), inset 0 -.5px 0 rgba(var(--rm),.22); -webkit-transform: translateX(var(--px, 0)); transform: translateX(var(--px, 0)); transition: transform .46s cubic-bezier(.3,1.25,.4,1), background-color .2s; }
+.pd-phone.fx .pbar .pill { position: absolute; left: 4px; top: 4px; width: 108px; height: 42px; padding: 0; border-radius: 99px; background: var(--sel, rgba(var(--rm),.2)); box-shadow: inset 0 .8px 0 rgba(var(--rm),.5), inset 0 -.5px 0 rgba(var(--rm),.22); -webkit-transform: translateX(var(--px, 0)); transform: translateX(var(--px, 0)); transition: transform .46s cubic-bezier(.3,1.25,.4,1), background-color .2s; }
 .pd-phone.fx .pbar.hold .pill { background: rgba(var(--rm),.3); -webkit-transform: translateX(var(--px, 0)) scale(1.08, 1.16); transform: translateX(var(--px, 0)) scale(1.08, 1.16); }
 .pd.pd-phone.fx .tabs, .pd.pd-phone.fx .tabs.compact { position: relative; left: 0; top: 0; -webkit-transform: none; transform: none; z-index: 2; display: flex; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; font-size: 15px; }
 .pd.pd-phone.fx .tabs div, .pd.pd-phone.fx .tabs.compact div:not(.on) { flex: none; width: 50px; height: 50px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 7px; overflow: hidden; border-radius: 99px; opacity: .8; font-size: 0; background: none; box-shadow: none; position: relative; transition: width .42s cubic-bezier(.32,.72,0,1), opacity .2s; }
@@ -845,13 +845,13 @@
 .pd.pd-phone.fx .ct { position: absolute; padding: 13px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; color: var(--label); }
 .pd-phone.fx .ct > svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .pd-phone.fx .ct b { display: block; font-size: 13px; font-weight: 600; line-height: 1.1; }
 .pd.pd-phone.fx .ct.wd { flex-direction: row; align-items: center; justify-content: flex-start; gap: 13px; padding: 0 16px 0 18px; } .pd-phone.fx .ct.wd > svg { width: 32px; height: 32px; } .pd-phone.fx .ct.wd .cn { min-width: 0; } .pd-phone.fx .ct.wd b { font-size: 17px; white-space: nowrap; } .pd-phone.fx .ct.wd i { display: block; margin-top: 3px; font-style: normal; font-size: 13px; color: var(--label2); }
-.pd.pd-phone.fx .ct.on { background: var(--on); color: var(--on-label); } .pd-phone.fx .ct.on i { color: inherit; opacity: .72; } .pd-phone.fx .ct.alert.on > svg { color: #c4262b; } .pd-phone.fx.day .ct.alert.on > svg { color: #ff8a80; }
+.pd.pd-phone.fx .ct.on { background: var(--on); color: var(--on-label); } .pd-phone.fx .ct.on i { color: inherit; opacity: .72; } .pd-phone.fx .ct.alert.on { background: rgba(255,255,255,.8); color: #0a0d10; } .pd-phone.fx.day .ct.alert.on { background: rgba(11,15,19,.86); color: #fff; } .pd-phone.fx .ct.alert.on > svg { color: #c4262b; } .pd-phone.fx.day .ct.alert.on > svg { color: #ff8a80; }
 
 /* tile slider */
 .pd-phone.fx .psl { position: relative; overflow: hidden; touch-action: none; } .pd-phone.fx .w-volume .psl, .pd-phone.fx .w-brightness .psl { width: 100%; height: 100%; }
 .pd-phone.fx .psl > i { position: absolute; left: 0; bottom: 0; background: var(--fil); transition: background-color .25s; } .pd-phone.fx .psl.h > i { top: 0; } .pd-phone.fx .psl.v > i { right: 0; }
 .pd-phone.fx .psl > i:after { content: ""; position: absolute; border-radius: 9px; background: var(--label); opacity: .85; } .pd-phone.fx .psl.h > i:after { right: 7px; top: 50%; width: 4px; height: 34px; margin-top: -17px; } .pd-phone.fx .psl.v > i:after { top: 7px; left: 50%; width: 34px; height: 4px; margin-left: -17px; } .pd-phone.fx .psl.nam > i:after { display: none; }
-.pd-phone.fx .psl.act > i { background: rgba(var(--rm),.6); } .pd-phone.fx .psl.act > i:after { opacity: 0; }
+.pd-phone.fx .psl.act > i { background: var(--pg, rgba(var(--rm),.6)); } .pd-phone.fx .psl.act > i:after { opacity: 0; }
 .pd-phone.fx .psl .pgi { position: absolute; width: 30px; height: 30px; } .pd-phone.fx .psl.h .pgi { left: 22px; top: 50%; margin-top: -15px; } .pd-phone.fx .psl.v .pgi { bottom: 20px; left: 50%; margin-left: -15px; } .pd-phone.fx .psl svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .pd-phone.fx .psl b { position: absolute; font-size: 24px; font-weight: 600; line-height: 1; } .pd-phone.fx .psl.h b { right: 24px; top: 50%; margin-top: -12px; } .pd-phone.fx .psl.v b { top: 24px; left: 0; right: 0; text-align: center; font-size: 22px; } .pd-phone.fx .psl.nam b { font-size: 22px; } .pd-phone.fx .psl.lock b { font-size: 15px; margin-top: -8px; }
 .pd-phone.fx .psl.nam + .knob + .psl.nam { margin-top: 12px; }

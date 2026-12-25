@@ -301,7 +301,7 @@
     function page(name, glyph, items) { return { id: uid(), name: name, icon: glyph, shortcut: '', items: items }; }
     var claude = { t: 'claude' };
     return {
-      v: 1, theme: 'auto', wallpaper: 'aurora', accent: '#0091FF', glass: true,
+      v: 1, theme: 'auto', wallpaper: 'music', accent: 'auto', wallV: 1, glass: true,
       notifications: { enabled: true, preview: true, badges: true, banners: true, muted: [] },
       devices: {
         classic: { density: 'comfortable', labels: true, dock: { on: false, items: [] }, pages: [
@@ -1517,6 +1517,8 @@
   // ---------- wallpaper: painted once per song from the artwork's two main colors, then just an image
   function hsl(h, s, l, a) { return 'hsla(' + Math.round(h) + ',' + Math.round(s * 100) + '%,' + Math.round(l * 1000) / 10 + '%,' + a + ')'; }
   var WALL_DEFAULT = [[188, .7], [10, .7]];
+  // The chosen wallpapers, painted the same way. 'music' takes its colors from the cover of the song.
+  var WALL_FIXED = { aurora: [[236, .62], [28, .62]], ocean: [[208, .7], [174, .62]], sunset: [[348, .6], [38, .7]], graphite: [[222, .09], [222, .09]] };
   function paintWall(c2, night, cover) {
     var A = c2[0], B = c2[1], c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = 1688; c.height = 780; g.scale(2, 2);
@@ -1584,19 +1586,21 @@
   }
   Deck.prototype.wall = function (d) {
     var self = this, night = / night\b/.test(this.root.className), mu = (d && d.music) || {}, id = mu.id && mu.hasArt ? mu.id : '';
-    function show(c2) {
-      var k = JSON.stringify(c2) + night + (self.cover ? self.wallId : ''); if (self.wallKey === k) return; self.wallKey = k; self.wallColors = c2;
+    function show(c2, cover) {
+      var k = JSON.stringify(c2) + night + (cover ? self.coverId : ''); if (self.wallKey === k) return; self.wallKey = k;
       var st = self.root.style;
-      st.setProperty('--wall', 'url(' + paintWall(c2, night, self.cover) + ')');
+      st.setProperty('--wall', 'url(' + paintWall(c2, night, cover) + ')');
       st.setProperty('--wa', hsl(c2[0][0], c2[0][1], night ? .3 : .42, .36)); st.setProperty('--wb', hsl(c2[1][0], c2[1][1], night ? .55 : .68, .32));
       st.setProperty('--wl', hsl(c2[0][0], Math.max(.5, c2[0][1]), night ? .68 : .32, 1));
     }
-    if (!this.wallColors) { var was = null; try { was = JSON.parse(store('wall-colors')); } catch (e) {} show(was || WALL_DEFAULT); }
-    else show(this.wallColors);   // night and day differ
+    var fixed = WALL_FIXED[this.layout.wallpaper];
+    if (fixed) { show(fixed); return; }
+    if (!this.wallColors) { var was = null; try { was = JSON.parse(store('wall-colors')); } catch (e) {} this.wallColors = was || WALL_DEFAULT; }
+    show(this.wallColors, this.cover);   // night and day differ
     if (!id || id === this.wallId || this.opts.edit) return;   // nothing playing: keep the last colors
     this.wallId = id;
     var img = new Image();
-    img.onload = function () { if (self.wallId !== id) return; try { var c2 = coverColors(img); self.cover = img; store('wall-colors', JSON.stringify(c2)); show(c2); } catch (e) {} };
+    img.onload = function () { if (self.wallId !== id) return; try { var c2 = coverColors(img); self.cover = img; self.coverId = id; self.wallColors = c2; store('wall-colors', JSON.stringify(c2)); if (!WALL_FIXED[self.layout.wallpaper]) show(c2, img); } catch (e) {} };
     img.src = api.url('/artwork', 'id=' + encodeURIComponent(id));
   };
 
@@ -2114,12 +2118,16 @@
   Deck.prototype.theme = function () {
     var L = this.layout, t = L.theme || 'auto';
     var night = t === 'night' || (t === 'auto' && (PD.data.dark === undefined ? true : PD.data.dark));
-    var cls = 'pd pd-' + this.kind + (night ? ' night' : ' day') + ' wp-' + (L.wallpaper || 'aurora') +
+    var cls = 'pd pd-' + this.kind + (night ? ' night' : ' day') + ' wp-' + (L.wallpaper === 'music' ? 'graphite' : L.wallpaper || 'aurora') +
       (this.p.fx && PD.modern ? ' fx' : '') + (L.glass === false ? ' noglass' : '') +
       (this.device().labels === false ? ' nolabels' : '') + (this.opts.edit ? ' edit' : '') + (this.arranging ? ' jiggle' : '') + (this.dimmed ? ' dimmed' : '') + (this.mini ? ' mini' : '') + (this.apEl && this.kind === 'phone' ? ' asking' : '');
     if (this.root.className !== cls) this.root.className = cls;
     if (this.kind === 'phone') this.wall(PD.data);
-    this.root.style.setProperty('--accent', L.accent || '#0091FF');
+    var ac = /^#[0-9a-f]{6}$/i.test(L.accent) ? L.accent : '', st = this.root.style; st.setProperty('--accent', ac || '#0091FF');
+    if (this.kind === 'phone') {   // what is on, sliders and the open page take the accent; without one they stay white
+      var c = ac && [1, 3, 5].map(function (i) { return parseInt(ac.substr(i, 2), 16); }), v = ac ? { '--on': ac, '--on-label': c[0] * .299 + c[1] * .587 + c[2] * .114 > 140 ? '#0a0d10' : '#fff', '--fil': 'rgba(' + c + ',.62)', '--sel': 'rgba(' + c + ',.5)', '--pg': ac } : {};
+      each(['--on', '--on-label', '--fil', '--sel', '--pg'], function (k) { if (v[k]) st.setProperty(k, v[k]); else st.removeProperty(k); });
+    }
   };
 
   Deck.prototype.geometry = function (i) {
@@ -3580,6 +3588,8 @@
   PD.normalize = function (L) {
     var def = PD.defaultLayout(PD.launcher);
     each(['theme', 'wallpaper', 'accent', 'glass', 'notifications'], function (k) { if (L[k] === undefined) L[k] = def[k]; });
+    // Until now the iPhone always followed the music and stayed white, whatever was saved: the values nobody chose become just that.
+    if (!L.wallV) { L.wallV = 1; if (L.wallpaper === 'graphite') L.wallpaper = 'music'; if (L.accent === '#6D8A6C') L.accent = 'auto'; }
     for (var k in def.devices) {
       var d = L.devices[k];
       if (!d || !d.pages || !d.pages.length) { L.devices[k] = def.devices[k]; continue; }

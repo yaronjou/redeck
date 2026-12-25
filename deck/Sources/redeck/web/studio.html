@@ -680,11 +680,12 @@ function renderLib() {
 }
 
 // ---------- settings panes ----------
-const WALLS = { aurora: 'radial-gradient(ellipse at 0% 0%, #6D7CFFaa, transparent 60%), radial-gradient(ellipse at 100% 100%, #FF9230aa, transparent 60%), #08080b',
+const WALLS = { music: 'radial-gradient(ellipse at 15% 10%, #1f8f86aa, transparent 65%), radial-gradient(ellipse at 95% 100%, #b5563faa, transparent 60%), #08080b',
+  aurora: 'radial-gradient(ellipse at 0% 0%, #6D7CFFaa, transparent 60%), radial-gradient(ellipse at 100% 100%, #FF9230aa, transparent 60%), #08080b',
   ocean: 'radial-gradient(ellipse at 10% 100%, #0a84a8bb, transparent 60%), radial-gradient(ellipse at 90% 0%, #30d15855, transparent 60%), #08080b',
   sunset: 'radial-gradient(ellipse at 100% 0%, #ff5f50aa, transparent 60%), radial-gradient(ellipse at 0% 100%, #ffbe3c77, transparent 60%), #08080b',
   graphite: '#0b0b0d' };
-const ACCENTS = ['#0091FF', '#6D7CFF', '#DB34F2', '#FF375F', '#FF9230', '#30D158', '#00D2E0'];   // macOS 27 / iOS 27 system colors
+const ACCENTS = ['auto', '#0091FF', '#6D7CFF', '#DB34F2', '#FF375F', '#FF9230', '#30D158', '#00D2E0'];   // macOS 27 / iOS 27 system colors
 function renderPane() {
   const box = $('pane');
   if (pane === 'look') {
@@ -692,8 +693,8 @@ function renderPane() {
       <div class="card" style="display:flex;justify-content:center;background:#0d0d0f"><div id="lookPrev" style="position:relative;overflow:hidden;border-radius:10px"></div></div>
       <div class="card"><h3>Day or night</h3><div class="themes">${[['auto', 'Automatic', 'Follows your Mac'], ['day', 'Day', 'Light cards'], ['night', 'Night', 'Dark cards']].map(([v, n, s]) =>
         `<div class="th ${layout.theme === v ? 'on' : ''}" data-v="${v}"><div style="background:${v === 'day' ? 'linear-gradient(135deg,#f4f5fa,#dfe3ee)' : v === 'night' ? 'linear-gradient(135deg,#1a1a20,#050507)' : 'linear-gradient(90deg,#eef0f6 50%,#0a0a0d 50%)'}"></div>${n}<br><small style="font-weight:500;color:var(--dim)">${s}</small></div>`).join('')}</div></div>
-      <div class="card"><h3>Wallpaper</h3><div class="swatches">${Object.entries(WALLS).map(([k, bg]) => `<div class="wp ${layout.wallpaper === k ? 'on' : ''}" data-v="${k}" style="background:${bg}"><span>${k[0].toUpperCase() + k.slice(1)}</span></div>`).join('')}</div></div>
-      <div class="card"><h3>Accent color</h3><div class="swatches">${ACCENTS.map(c => `<div class="sw ${layout.accent === c ? 'on' : ''}" data-v="${c}" style="background:${c}"></div>`).join('')}</div></div>
+      <div class="card"><h3>Wallpaper</h3><p style="margin:-4px 0 12px;color:var(--muted);font-size:12px">Music takes its colors from the cover of the song that is playing (iPhone only).</p><div class="swatches">${Object.entries(WALLS).map(([k, bg]) => `<div class="wp ${layout.wallpaper === k ? 'on' : ''}" data-v="${k}" style="background:${bg}"><span>${k[0].toUpperCase() + k.slice(1)}</span></div>`).join('')}</div></div>
+      <div class="card"><h3>Accent color</h3><p style="margin:-4px 0 12px;color:var(--muted);font-size:12px">Used for whatever is on, sliders and the open page.</p><div class="swatches">${ACCENTS.map(c => `<div class="sw ${layout.accent === c ? 'on' : ''}" data-v="${c}" title="${c === 'auto' ? 'None: white on the iPhone, blue elsewhere' : c}" style="background:${c === 'auto' ? 'linear-gradient(135deg, #fff 50%, #0091FF 50%)' : c}"></div>`).join('')}</div></div>
       <div class="card"><h3>Effects</h3><div class="opt"><div class="t">Liquid Glass<small>Blur and depth on the iPhone 17 and iPad (the 4S always uses flat cards for speed).</small></div><span class="chk ${layout.glass !== false ? 'on' : ''}" id="glass"><i></i></span></div></div>`;
     box.querySelectorAll('.th').forEach(t => t.onclick = () => change(() => { layout.theme = t.dataset.v; }));
     box.querySelectorAll('.wp').forEach(t => t.onclick = () => change(() => { layout.wallpaper = t.dataset.v; }));
