@@ -43,7 +43,8 @@ The phone talks to each computer directly. The Mac has to be on, because its dec
 
 Redeck looks for a newer version a minute after it opens and every six hours, and its menu has **Check for Updates**. It downloads nothing until the
 user says so. The file has to match its announced SHA-256 and has to start before it takes the old one's place. Settings, phones and Discord stay.
-`release.sh "What is new"` puts the newest finished build in the public downloads repository, where installed copies look. Only `Redeck.exe` and
+`release.sh "What is new"` has GitHub put the newest finished build in the public downloads repository, where installed copies look
+(`.github/workflows/windows-release.yml`, with the secret `DOWNLOADS_KEY`; `release.sh --check` tries the key). Only `Redeck.exe` and
 `version.json` go there.
 
 ## Edit Pages

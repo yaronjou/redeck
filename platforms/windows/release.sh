@@ -1,11 +1,10 @@
 #!/bin/sh
-# windows/release.sh "What is new": offers the newest finished build of main to every installed Redeck. Needs gh, signed in.
+# windows/release.sh "What is new": GitHub offers the newest finished build of main to every installed Redeck. Needs gh, signed in.
+# windows/release.sh --check: only looks whether the key for the downloads repository works.
 set -e
-FROM=ilankogler/redeck TO=ilankogler/redeck-downloads DIR=$(mktemp -d)
-set -- "$1" $(gh run list -R $FROM -w "Build for Windows" -b main -s success -L 1 --json databaseId,number -q '.[0]|"\(.databaseId) \(.number)"')
-[ -n "$3" ] || { echo "No finished build"; exit 1; }
-gh run download "$2" -R $FROM -n Redeck-Windows -D "$DIR"
-SUM=$(shasum -a 256 "$DIR/Redeck.exe" | cut -d' ' -f1)
-V=0.1.$3 SUM=$SUM NEWS=$1 node -e 'const e = process.env; console.log(JSON.stringify({ version: e.V, sha256: e.SUM, news: e.NEWS }))' > "$DIR/version.json"
-gh release create "v0.1.$3" -R $TO -t "Redeck 0.1.$3" -n "$1" "$DIR/Redeck.exe" "$DIR/version.json"
-rm -r "$DIR"
+R=ilankogler/redeck
+[ -n "$1" ] || { echo 'Say what is new: windows/release.sh "..."'; exit 1; }
+if [ "$1" = --check ]; then set -- "" false; else set -- "$1" true; fi
+gh workflow run windows-release.yml -R $R --ref main -f news="$1" -f publish="$2" >/dev/null
+sleep 6; ID=$(gh run list -R $R -w windows-release.yml -L 1 --json databaseId -q '.[0].databaseId')
+gh run watch "$ID" -R $R --interval 5 --exit-status >/dev/null && echo "Done" || { gh run view "$ID" -R $R; exit 1; }
