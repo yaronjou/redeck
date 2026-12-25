@@ -121,7 +121,7 @@ final class ClockTimer {
 
     private var app: NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).first }
     private var window: AXUIElement? {
-        guard AXIsProcessTrusted(), let app else { return nil }
+        guard AXIsProcessTrusted(), !macLocked(), let app else { return nil }   // behind the lock screen windows can't be read reliably
         let root = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(root, 1)
         return (Self.get(root, kAXWindowsAttribute) as? [AXUIElement])?.first
@@ -197,12 +197,8 @@ final class ClockTimer {
     private static func get(_ e: AXUIElement, _ a: String) -> CFTypeRef? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, a as CFString, &v) == .success ? v : nil }
     private static func id(_ e: AXUIElement) -> String { get(e, "AXIdentifier") as? String ?? "" }
     private static func name(_ e: AXUIElement) -> String { get(e, kAXDescriptionAttribute) as? String ?? "" }
-    private static func all(_ e: AXUIElement, _ ok: (AXUIElement) -> Bool) -> [AXUIElement] { (ok(e) ? [e] : []) + (get(e, kAXChildrenAttribute) as? [AXUIElement] ?? []).flatMap { all($0, ok) } }
-    private static func first(_ e: AXUIElement, _ ok: (AXUIElement) -> Bool) -> AXUIElement? {
-        if ok(e) { return e }
-        for c in get(e, kAXChildrenAttribute) as? [AXUIElement] ?? [] { if let r = first(c, ok) { return r } }
-        return nil
-    }
+    private static func all(_ e: AXUIElement, _ ok: (AXUIElement) -> Bool) -> [AXUIElement] { AXTree.all(e, ok) }
+    private static func first(_ e: AXUIElement, _ ok: (AXUIElement) -> Bool) -> AXUIElement? { AXTree.first(e, ok) }
     /// "29:58" or "1:00:00" in seconds.
     private static func seconds(_ s: String) -> Double? {
         let p = s.split(separator: ":", omittingEmptySubsequences: false).map { Int($0) }
