@@ -8,13 +8,13 @@ Checked against official documentation on 2026-12-25. The phone side is one web 
 
 ## Computer
 
-The Windows column is written in `windows/` and compiles, but none of it has run on Windows yet.
+The Windows column is written in `windows/`. What ran on real Windows, and what did not, is listed in `windows/README.md`.
 
 | Feature | Mac | Windows | When it breaks |
 |---|---|---|---|
 | Layout and pages | As is | As is: the page and a JSON file | |
 | Apps and icons | As is | New: Start menu shortcuts and the shell's icons | |
-| Music and cover art | As is, Spotify and Music only | New: `GlobalSystemMediaTransportControlsSessionManager`, Windows 10 1809+. Covers every player that reports to Windows. The documentation lists the capability `globalMediaControl`; whether a plain EXE needs it must be tried | Media keys, without title or cover |
+| Music and cover art | As is, Spotify and Music only | New: `GlobalSystemMediaTransportControlsSessionManager`, Windows 10 1809+. Covers every player that reports to Windows. A plain EXE is enough: tried on Windows Server 2025 | Media keys, without title or cover |
 | Volume | As is | New: `IAudioEndpointVolume` | |
 | Mixer per app | Needs DeckTools, a separate GPL-3.0 program. Without it the mixer is hidden | New: `ISimpleAudioVolume`. Built in, no extra program | |
 | Choose sound output | As is: CoreAudio | **Fragile**: Windows documents reading the default output but no way to change it | Opens the Sound settings on the PC |

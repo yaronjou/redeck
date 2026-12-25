@@ -84,7 +84,12 @@
       if (j.agenda && j.agenda.status === 'setup') j.agenda.status = 'denied';
       return j;
     }],
-    'GET /layout': ['GET', '/layout', null, function (j) { return j && j.devices ? Client.fit(j) : j; }],
+    'GET /layout': ['GET', '/layout', null, function (j) {
+      if (!j || !j.devices) return j;
+      var L = Client.fit(j), d = PD.current, here = d && L.devices[d.kind];
+      if (here && d.page > here.pages.length - 1) { d.page = here.pages.length - 1; if (PD.live) PD.live.page = d.page; }   // the page this phone was on is hidden now
+      return L;
+    }],
     'POST /layout': ['PUT', '/layout', function (p) { return Client.unfit(p); }, same],
     'GET /launcher': ['GET', '/apps', null, function (j) { return { selected: j.selected, all: j.all.map(function (a) { return { path: a.id, name: a.name }; }) }; }],
     'POST /launch': ['POST', '/launch', function (p) { return { id: p.path }; }, same],

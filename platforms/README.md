@@ -8,7 +8,7 @@ Based on [OldPhoneDeck](https://github.com/GLAUCOMA82/OldPhoneDeck) (MIT).
 | `protocol/` | The contract between page and computer, and its tests | Works |
 | `phone/` | The page every phone opens | Tried in Safari on a simulated iPhone 12 (iOS 18.1). Not tried on Android |
 | `testhost/` | An invented computer that controls nothing | Works, as `mac` or `windows` |
-| `windows/` | The Windows program | Builds. **Never run on Windows yet** |
+| `windows/` | The Windows program | Runs on Windows Server 2025 in the automatic test. Not tried on a home computer yet |
 | `mac/` | The Mac program on this contract | Not written; `OldPhoneDeck` has its own older addresses |
 
     node phone/build.mjs                       # makes phone/dist

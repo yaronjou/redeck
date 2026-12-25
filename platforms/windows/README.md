@@ -2,7 +2,18 @@
 
 One program, `Redeck.exe`, about 85 MB. No installation and no administrator rights. It sits next to the clock, shows a code for the phone, serves the page and controls the computer.
 
-**State: it compiles and has never run on Windows.** The server, pairing, certificates, timer, calendar files, meeting links, Claude Code files and the hook were tested on a Mac. Everything in `App/` still has to be tried.
+**State: it runs on Windows, in an automatic test on GitHub's machines (Windows Server 2025, build 26100, the same generation as Windows 11 24H2). It was not tried on a home computer or with a real phone.**
+
+| Worked on Windows, 2026-12-25 | Not tried |
+|---|---|
+| Start, the window with the code, pairing, encryption, restart | A real phone on home Wi-Fi, the firewall question |
+| Apps, icons and opening them | Volume, mixer, sound outputs, microphone: the machine has no sound |
+| What plays, its cover, play and pause | Teams buttons, answering Claude's questions |
+| Dark mode, Keep Awake, screen off and on, two windows side by side, full screen | Brightness |
+| Lock: nothing private is shown and actions are refused | Classic Outlook and a calendar address |
+| Claude Code sessions and API value, from made-up files | Claude Code's real files on Windows, Open at Login, Screenshot |
+
+The test is `.github/workflows/windows.yml`. It opens `Redeck.exe`, reads the code from a picture of the screen and acts like a phone.
 
     windows/build.sh          # makes windows/build/Redeck.exe
     windows/build.sh test     # what can be tested without Windows
