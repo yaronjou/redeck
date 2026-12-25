@@ -1,3 +1,5 @@
+// The host may answer on http too. Move to https, which the copy buttons need.
+if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) location.replace('https:' + location.href.slice(5));
 export const COLORS = { sage: '#6d8a6c', orange: '#d9622f', butter: '#dfae3a', cobalt: '#2f5fb3', plum: '#7a4a63', graphite: '#42474a' };
 export const BODIES = { bone: '#e7e3d8', white: '#f4f4f2', grey: '#a9aeac', black: '#2c2f30' };
 export const he = document.documentElement.lang === 'he';
