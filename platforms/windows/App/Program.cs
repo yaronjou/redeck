@@ -86,7 +86,7 @@ internal static class Program
         m.Add("Discord…", null, (_, _) => { discord ??= new(computer.Discord); discord.Closed += (_, _) => discord = null; discord.Show(); discord.Activate(); });
         m.Add("Copy Claude Code Hook", null, (_, _) => { Clipboard.SetText(HookText()); tray.ShowBalloonTip(6000, "Copied", "Add it to the hooks in .claude\\settings.json in your user folder. Then permission requests also show on your phone.", Forms.ToolTipIcon.Info); });
         m.Add(new Forms.ToolStripMenuItem("Open at Login", null, (_, _) => AtLogin = !AtLogin) { Checked = AtLogin });
-        m.Add($"Check for Updates ({Updater.Show(Updater.Mine)})", null, async (_, _) => await LookNow());
+        if (updater.Can) m.Add($"Check for Updates ({Updater.Show(Updater.Mine)})", null, async (_, _) => await LookNow());
         m.Add(new Forms.ToolStripSeparator()); m.Add("Quit Redeck", null, async (_, _) => { await server.DisposeAsync(); Application.Current.Shutdown(); });
     }
     /// <summary>In a window of its own where Edge is there, otherwise in the browser.</summary>

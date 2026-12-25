@@ -1,5 +1,6 @@
 # Offers the newest finished Redeck.exe to installed copies, without a detour over anyone's computer. Runs only when started by hand:
-# platforms/windows/release.sh "What is new". DOWNLOADS_KEY is a GitHub token that can only write the contents of redeck-downloads.
+# platforms/windows/release.sh "What is new". It needs two things in this repository's settings:
+# the variable DOWNLOADS_REPO (owner/name of a public repository) and the secret DOWNLOADS_KEY, a token that can only write that one's contents.
 name: Publish for Windows
 on:
   workflow_dispatch:
@@ -8,7 +9,7 @@ on:
       publish: { description: Publish (off = only check the key), type: boolean, default: false }
 permissions: { contents: read, actions: read }
 concurrency: { group: windows-release }
-env: { TO: ilankogler/redeck-downloads }
+env: { TO: '${{ vars.DOWNLOADS_REPO }}' }
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
@@ -18,6 +19,7 @@ jobs:
       - name: Check the key
         env: { GH_TOKEN: '${{ secrets.DOWNLOADS_KEY }}' }
         run: |
+          [ -n "$TO" ] || { echo "::error::The variable DOWNLOADS_REPO is not set"; exit 1; }
           [ -n "$GH_TOKEN" ] || { echo "::error::DOWNLOADS_KEY is not in this repository's secrets"; exit 1; }
           [ "$(gh api "repos/$TO" -q .permissions.push)" = true ] || { echo "::error::The key can't write to $TO"; exit 1; }
           echo "The key works"

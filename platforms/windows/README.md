@@ -2,11 +2,11 @@
 
 One program, `Redeck.exe`, about 85 MB. No installation and no administrator rights. It sits next to the clock, shows a code for the phone, serves the page and controls the computer.
 
-**State: it runs on Windows, in an automatic test on GitHub's machines (Windows Server 2025, build 26100, the same generation as Windows 11 24H2). It was not tried on a home computer or with a real phone.**
+**State: it runs on Windows, in an automatic test on GitHub's machines (Windows Server 2025, build 26100, the same generation as Windows 11 24H2). It has also been paired with a real iPhone from a home PC, where the deck, adding apps, Discord calls and switching a monitor's input were used.**
 
 | Worked on Windows, 2026-12-25 | Not tried |
 |---|---|
-| Start, the window with the code, pairing, encryption, restart | A real phone on home Wi-Fi, the firewall question |
+| Start, the window with the code, pairing, encryption, restart | The firewall question |
 | Apps, icons and opening them | Volume, mixer, sound outputs, microphone: the machine has no sound |
 | What plays, its cover, play and pause | Teams buttons, answering Claude's questions |
 | Dark mode, Keep Awake, screen off and on, two windows side by side, full screen | Brightness |
@@ -27,7 +27,7 @@ Needs Node 24+ and the .NET 10 SDK. Works on a Mac, on Linux and in Git Bash on 
 | `TestHost/` | The same server with a computer that controls nothing, for the tests |
 
 Settings are in `%LOCALAPPDATA%\Redeck`. The certificate key and the calendar address are encrypted for the Windows account.
-Redeck listens on ports 8190 (encrypted) and 8191 (setup page and certificate), for private addresses only. It goes to the internet for updates (github.com, nothing about the user is sent), and for the calendar address and Discord's sign-in if the user sets them up.
+Redeck listens on ports 8190 (encrypted) and 8191 (setup page and certificate), for private addresses only. It goes to the internet for updates once they are set up (github.com, nothing about the user is sent), and for the calendar address and Discord's sign-in if the user sets them up.
 
 ## Next to a Mac
 
@@ -41,10 +41,13 @@ The phone talks to each computer directly. The Mac has to be on, because its dec
 
 ## Updates
 
-Redeck looks for a newer version a minute after it opens and every six hours, and its menu has **Check for Updates**. It downloads nothing until the
+**Off until the owner sets them up:** make a public repository for the downloads, write its releases page into `Home` in `App/Updater.cs`, and set the
+variable `DOWNLOADS_REPO` and the secret `DOWNLOADS_KEY` of this repository.
+
+Redeck then looks for a newer version a minute after it opens and every six hours, and its menu has **Check for Updates**. It downloads nothing until the
 user says so. The file has to match its announced SHA-256 and has to start before it takes the old one's place. Settings, phones and Discord stay.
 `release.sh "What is new"` has GitHub put the newest finished build in the public downloads repository, where installed copies look
-(`.github/workflows/windows-release.yml`, with the secret `DOWNLOADS_KEY`; `release.sh --check` tries the key). Only `Redeck.exe` and
+(`.github/workflows/windows-release.yml`; `release.sh --check` tries the key). Only `Redeck.exe` and
 `version.json` go there.
 
 ## Edit Pages

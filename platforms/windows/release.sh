@@ -2,7 +2,7 @@
 # windows/release.sh "What is new": GitHub offers the newest finished build of main to every installed Redeck. Needs gh, signed in.
 # windows/release.sh --check: only looks whether the key for the downloads repository works.
 set -e
-R=ilankogler/redeck
+R=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 [ -n "$1" ] || { echo 'Say what is new: windows/release.sh "..."'; exit 1; }
 if [ "$1" = --check ]; then set -- "" false; else set -- "$1" true; fi
 gh workflow run windows-release.yml -R $R --ref main -f news="$1" -f publish="$2" >/dev/null

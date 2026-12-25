@@ -10,7 +10,10 @@ namespace Redeck;
 /// <param name="folder">For the automatic test: take the new version from here.</param>
 internal sealed class Updater(string? folder)
 {
-    private const string Home = "https://github.com/ilankogler/redeck-downloads/releases";
+    /// <summary>The releases page of the public repository with the updates, like https://github.com/owner/redeck-downloads/releases.
+    /// Empty: Redeck never looks for updates and its menu doesn't offer it.</summary>
+    private static readonly string Home = "";
+    public bool Can => folder is not null || Home != "";
     private static readonly HttpClient web = new() { Timeout = TimeSpan.FromMinutes(15), DefaultRequestHeaders = { { "User-Agent", "Redeck" } } };
     public static Version Mine => typeof(Updater).Assembly.GetName().Version!;
     public static string Show(Version v) => $"{v.Major}.{v.Minor}.{v.Build}";
@@ -22,6 +25,7 @@ internal sealed class Updater(string? folder)
     /// <summary>False when the page with the versions could not be read.</summary>
     public async Task<bool> Look()
     {
+        if (!Can) return false;
         try
         {
             var b = folder is null ? await web.GetByteArrayAsync(Home + "/latest/download/version.json") : await File.ReadAllBytesAsync(Path.Combine(folder, "version.json"));

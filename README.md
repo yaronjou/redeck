@@ -27,7 +27,7 @@ Try the deck and make a stand: **https://redeck.yaronjourno.com**
 
 Works today: an iPhone with a Mac. Installing on a clean Mac has not been tested yet.
 
-A trial version for Windows is in the [`platforms`](https://github.com/yaronjou/redeck/tree/platforms/platforms/windows) branch. It ran only on a test machine: a real phone, sound and Teams have not been tested there.
+A trial version for Windows is in [`platforms/windows`](platforms/windows/). One phone can switch between a Mac and a Windows PC. Paired with a real iPhone and a home PC; the mixer, Teams and changing the sound output have not been confirmed there.
 
 There is no app to download. You clone the code and build it on your own Mac.
 
