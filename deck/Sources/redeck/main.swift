@@ -235,15 +235,17 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
                 return String(h.dropFirst(start).prefix(len))
             }.joined(separator: "-")
         }
+        // An iPhone replaces a profile by one with the same identifier, so each computer needs its own: a second one must not undo the first.
+        let id = "local.redeck.ca." + hash.prefix(12).lowercased()
         let cert: [String: Any] = [
             "PayloadType": "com.apple.security.root", "PayloadVersion": 1,
-            "PayloadIdentifier": "local.redeck.ca.cert", "PayloadUUID": uuid(0),
+            "PayloadIdentifier": id + ".cert", "PayloadUUID": uuid(0),
             "PayloadDisplayName": "Redeck CA", "PayloadCertificateFileName": "redeck-ca.cer", "PayloadContent": der,
         ]
         let profile: [String: Any] = [
             "PayloadType": "Configuration", "PayloadVersion": 1,
-            "PayloadIdentifier": "local.redeck.ca", "PayloadUUID": uuid(1),
-            "PayloadDisplayName": "Redeck", "PayloadOrganization": "Redeck",
+            "PayloadIdentifier": id, "PayloadUUID": uuid(1),
+            "PayloadDisplayName": "Redeck (Mac)", "PayloadOrganization": "Redeck",
             "PayloadDescription": "Lets this iPhone open Redeck on your Mac over HTTPS (needed for camera, mic and voice).",
             "PayloadContent": [cert],
         ]
@@ -534,6 +536,12 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
             let bt = Stats.bluetooth()
             server.queue.async { conn.respondJSON(bt) }
         }
+    case ("GET", "/inputs"):   // the inputs of the external monitors
+        guard !macLocked() else { return conn.respond(400, text: "not now") }
+        MonitorInputs.shared.list { r in server.queue.async { conn.respondJSON(r) } }
+    case ("POST", "/inputs"):
+        guard !macLocked(), let id = p["monitor"], let input = Int(p["input"] ?? ""), (1...255).contains(input) else { return conn.respond(400, text: "not now") }
+        MonitorInputs.shared.set(id, input) { r in server.queue.async { conn.respondJSON(r) } }
     case ("GET", "/sound"):   // full=1 also opens the Mac's Sound menu for a moment: AirPods' settings and speakers that aren't connected
         let outs = MacControls.outputs()
         guard p["full"] == "1", !macLocked() else { return conn.respondJSON(["ok": true, "outputs": outs]) }
@@ -631,7 +639,7 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
         let path = p["path"] ?? ""
         guard Apps.isKnown(path) else { return conn.respond(404, text: "unknown app") }
         DispatchQueue.main.async {
-            let png = Apps.icon(path, size: p["px"] == "246" ? 246 : 114) ?? Data()   // 246: a 66 pt key on a 3x iPhone
+            let png = Apps.icon(path, size: ["246": 246, "440": 440][p["px"] ?? ""] ?? 114) ?? Data()   // 246: a 66 pt key on a 3x iPhone; 440: a page with a bigger grid
             server.queue.async { conn.respond(200, "image/png", png) }
         }
     case ("POST", "/launch"):

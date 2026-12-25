@@ -1,0 +1,20 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050507; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* The screens before the deck: connect and set up. Few, large elements in the middle. */
+.st { position: fixed; inset: 0; z-index: 99; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 7vw; overflow: auto; color: #fff;
+  padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left)); background: radial-gradient(120% 90% at 50% 0, #22252c, #050507); font: 19px/1.42 system-ui, sans-serif; }
+.st svg { flex: none; width: min(34vw, 56vh); }
+.st > div { max-width: 24em; }
+.st h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.st p { margin: 0; color: rgba(255,255,255,.72); }
+.st ol { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+.st li { counter-increment: n; display: flex; gap: 14px; margin: 0 0 14px; color: rgba(255,255,255,.86); }
+.st li::before { content: counter(n); flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-weight: 600; font-size: 16px; line-height: 30px; text-align: center; }
+.st b { color: #fff; font-weight: 600; }
+.st .go { display: inline-block; margin-top: 18px; padding: 0 30px; height: 56px; border: 0; border-radius: 28px; background: #fff; color: #08090c; font: 600 19px/56px system-ui, sans-serif; text-decoration: none; }
+.st .go:active { transform: scale(.97); }
+.st .bad { margin-top: 14px; color: #ffb06b; }
+@media (orientation: portrait) { .st { flex-direction: column; gap: 28px; } .st svg { width: 38vw; } }
+.st form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.st .ty { box-sizing: border-box; width: 100%; height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: rgba(255,255,255,.15); color: #fff; font: 600 23px/1 ui-monospace, Menlo, monospace; letter-spacing: .1em; text-align: center; outline: none; -webkit-user-select: text; user-select: text; }
+.st form .go { margin-top: 0; height: 48px; line-height: 48px; padding: 0 24px; } .st .back { background: rgba(255,255,255,.16); color: #fff; }

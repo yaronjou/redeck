@@ -1,0 +1,79 @@
+# Belongs in .github/workflows at the top of the repository; this folder is platforms/ there.
+# Pictures go into the log as text, in small pieces: no storage is used.
+name: Windows
+on: { workflow_dispatch: {}, push: { branches: [platforms] } }
+permissions: { contents: read }
+concurrency: { group: windows, cancel-in-progress: true }
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults: { run: { shell: pwsh, working-directory: platforms } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - name: Tests without Windows parts
+        shell: bash
+        timeout-minutes: 3
+        run: windows/build.sh test
+      - name: Build Redeck.exe
+        if: ${{ !cancelled() }}
+        shell: bash
+        timeout-minutes: 5
+        run: windows/build.sh && windows/build.sh 9.9.9 newer
+      - name: Check every part that reads
+        if: ${{ !cancelled() }}
+        timeout-minutes: 2
+        run: |
+          mkdir results | Out-Null
+          Start-Process windows/build/Redeck.exe '--check','quiet' -Wait
+          Get-Content "$env:LOCALAPPDATA/Redeck/check.txt"
+      - name: Open it, read the code from the screen and act like a phone
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        run: |
+          pip install --quiet opencv-python-headless
+          function Shot($name) { Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save("$PWD/results/$name.png") }
+          $edge = "${env:ProgramFiles(x86)}/Microsoft/Edge/Application/msedge.exe"
+          # Made-up Claude Code files: one working session (this shell) with one answer of a model
+          $c = "$env:USERPROFILE/.claude"; mkdir "$c/sessions", "$c/projects/p" -Force | Out-Null; $ms = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+          "{`"pid`":$PID,`"sessionId`":`"abc-1`",`"name`":`"Checkout page`",`"cwd`":`"C:\\Work\\shop`",`"status`":`"busy`",`"statusUpdatedAt`":$ms}" | Set-Content "$c/sessions/1.json"
+          "{`"type`":`"assistant`",`"timestamp`":`"$([DateTime]::UtcNow.ToString('s'))Z`",`"message`":{`"id`":`"m1`",`"model`":`"claude-opus-5-6`",`"usage`":{`"input_tokens`":1000000,`"output_tokens`":100000}}}" | Set-Content "$c/projects/p/abc-1.jsonl"
+          Start-Process $edge "--no-first-run","--autoplay-policy=no-user-gesture-required","--user-data-dir=$env:TEMP/player","--app=file:///$($PWD.Path.Replace('\','/'))/windows/player.html"
+          $l = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '/Only On Desktop.lnk'); $l.TargetPath = "$env:WINDIR\System32\notepad.exe"; $l.Save()
+          # A pretend Steam with one game: its address is written to a file instead of starting anything
+          $steam = "$env:TEMP/Steam"; $env:STEAM_GOT = "$env:TEMP\steam-got.txt"; mkdir "$steam/steamapps", "$steam/appcache/librarycache/11/ab12" -Force | Out-Null
+          "`"AppState`"`n{`n`t`"appid`"`t`t`"11`"`n`t`"name`"`t`t`"Paper Kites`"`n`t`"StateFlags`"`t`t`"4`"`n}" | Set-Content "$steam/steamapps/appmanifest_11.acf"
+          python -c "import cv2, numpy as n, sys; i = n.zeros((900, 600, 3), n.uint8); i[:] = (120, 60, 20); cv2.circle(i, (300, 400), 180, (60, 200, 250), -1); cv2.imwrite(sys.argv[1], i)" "$steam/appcache/librarycache/11/ab12/library_600x900.jpg"
+          function Game($id, $name, $dir) { "`"AppState`"`n{`n`t`"appid`"`t`t`"$id`"`n`t`"name`"`t`t`"$name`"`n`t`"StateFlags`"`t`t`"4`"`n`t`"installdir`"`t`t`"$dir`"`n}" | Set-Content "$steam/steamapps/appmanifest_$id.acf" }
+          Game 12 'Harbour Lights' 'Harbour'; mkdir "$steam/appcache/librarycache/12" | Out-Null; Copy-Item "$steam/appcache/librarycache/11/ab12/library_600x900.jpg" "$steam/appcache/librarycache/12/library_capsule_hebrew.jpg"
+          Game 14 'Tin Boats' 'TinBoats'; mkdir "$steam/steamapps/common/TinBoats" -Force | Out-Null; Copy-Item "$env:WINDIR/System32/notepad.exe" "$steam/steamapps/common/TinBoats/TinBoats.exe"
+          "[InternetShortcut]`nURL=steam://rungameid/12" | Set-Content "$env:APPDATA/Microsoft/Windows/Start Menu/Programs/Harbour Lights.url"
+          New-Item 'HKCU:/Software/Valve/Steam' -Force | Out-Null; Set-ItemProperty 'HKCU:/Software/Valve/Steam' SteamPath $steam.Replace('\', '/')
+          New-Item 'HKCU:/Software/Classes/steam/shell/open/command' -Force | Out-Null; Set-ItemProperty 'HKCU:/Software/Classes/steam' 'URL Protocol' ''; Set-ItemProperty 'HKCU:/Software/Classes/steam/shell/open/command' '(default)' ('cmd.exe /c > "' + $env:STEAM_GOT + '" echo %1')
+          Start-Process windows/build/Redeck.exe; Start-Sleep 8; Shot '1-add-phone'
+          $link = python -c "import cv2; print(cv2.QRCodeDetector().detectAndDecode(cv2.imread('results/1-add-phone.png'))[0])"
+          if (-not $link) { throw 'No code was found on the screen' }
+          node windows/try.mjs $link results; $code = $LASTEXITCODE; Shot '2-after'
+          node windows/pictures.mjs $edge (Get-Content results/page.txt) results
+          Get-Process Redeck | Stop-Process; Start-Sleep 2; Start-Process windows/build/Redeck.exe; Start-Sleep 6
+          node windows/again.mjs (Get-Content results/page.txt) open; $code += $LASTEXITCODE
+          # An update: the running one is replaced by 9.9.9, in the same place, and still knows the phone
+          Get-Process Redeck | Stop-Process; Start-Sleep 2; $new = "$PWD/windows/newer"
+          "{`"version`":`"9.9.9`",`"sha256`":`"$((Get-FileHash "$new/Redeck.exe").Hash)`"}" | Set-Content "$new/version.json"
+          Start-Process windows/build/Redeck.exe "--update-from `"$new`""; Start-Sleep 45
+          $r = @(Get-Process Redeck*); $r | ForEach-Object { "running: $($_.Path) $($_.MainModule.FileVersionInfo.FileVersion)" }; Get-ChildItem windows/build | ForEach-Object Name
+          if ($r.Count -ne 1 -or $r[0].MainModule.FileVersionInfo.FileVersion -ne '9.9.9.0' -or $r[0].Path -notlike '*build*Redeck.exe' -or (Test-Path windows/build/Redeck.new.exe)) { 'FAIL the update'; $code += 1 } else { 'ok   updated itself' }
+          node windows/again.mjs (Get-Content results/page.txt) open; $code += $LASTEXITCODE
+          rundll32.exe user32.dll,LockWorkStation; Start-Sleep 5
+          node windows/again.mjs (Get-Content results/page.txt) locked; $code += $LASTEXITCODE
+          exit $code
+      - name: What went wrong, and the pictures
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        run: |
+          Get-Content "$env:LOCALAPPDATA/Redeck/log.txt" -ErrorAction SilentlyContinue
+          python -c "import cv2,glob,base64; [print('IMG', f.replace(chr(92),'/').split('/')[-1][:-4], b[i:i+3000]) for f in sorted(glob.glob('results/*.png')+glob.glob('results/*.jpg')) for b in [base64.b64encode(cv2.imencode('.jpg', cv2.imread(f), [1, 72])[1]).decode()] for i in range(0, len(b), 3000)]"

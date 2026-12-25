@@ -3,7 +3,7 @@
    for-of, Array#find/includes, Element#closest or NodeList#forEach.
 
    Layout model (stored on the Mac, edited in the Command Center):
-     layout.devices[kind] = { density, labels, dock: { on, items }, pages: [{ id, name, icon, shortcut, items }] }
+     layout.devices[kind] = { density, labels, dock: { on, items }, grid, pages: [{ id, name, icon, shortcut, grid, items }] }
      item = { t: 'app', path, name } | { t: 'claude' } | { t: 'action', a } | { t: 'w', w: widget, s: 's'|'m'|'l' }
    Pages are grids of cells (one cell = one app key). Widgets come in four sizes:
      Small 2×1 (a glanceable strip), Bar 4×1 (a full-width strip), Medium 2×2 (a square), Large 4×2 (the full widget).
@@ -90,16 +90,28 @@
   // stageH: logical height the deck is designed at (0 = native pixels). grid: [cols, rows] per density.
   var PROFILES = PD.PROFILES = {
     classic: { name: 'iPhone 4S', stageH: 320, minW: 480, maxW: 480, header: 42, foot: 4, pad: 12, gap: 8, font: 13, dotsInHeader: true, body: [14, 15], icon: 80,
-               grid: { comfortable: [4, 3], compact: [6, 4] }, fx: false, tabs: false, dockH: 0, preview: [480, 320] },
+               grid: { comfortable: [4, 3], compact: [6, 4] }, big: [3, 2], most: [7, 5], fx: false, tabs: false, dockH: 0, preview: [480, 320] },
     // The iPhone deck fills the whole screen; pad is the 47 pt safe area plus 12 (fit() measures the real one).
     phone:   { name: 'iPhone 17', stageH: 390, minW: 480, maxW: 960, header: 16, foot: 74, pad: 59, gap: 12, font: 15, body: [15, 15], icon: 66,
-               grid: { comfortable: [7, 3], compact: [9, 4] }, fx: true, tabs: true, dockH: 0, preview: [844, 390] },
+               grid: { comfortable: [7, 3], compact: [9, 4] }, big: [5, 2], most: [10, 5], fx: true, tabs: true, dockH: 0, preview: [844, 390] },
     tablet:  { name: 'iPad mini', stageH: 0, minW: 900, maxW: 4000, header: 62, foot: 20, pad: 20, gap: 12, font: 16, body: [16, 17], icon: 84,
-               grid: { comfortable: [8, 5], compact: [10, 6] }, fx: true, tabs: true, dockH: 104, preview: [1133, 744] }
+               grid: { comfortable: [8, 5], compact: [10, 6] }, big: [6, 4], most: [12, 8], fx: true, tabs: true, dockH: 104, preview: [1133, 744] }
   };
   // Grid version 2 (Home Screen density: an icon's gap is about a quarter to a half of the icon). Layouts saved for the
   // version 1 grids are reflowed once, in reading order (PD.upgradeGrid).
   var GRID_V = 2, GRID_V1 = { classic: { comfortable: [4, 3], compact: [5, 3] }, phone: { comfortable: [7, 3], compact: [8, 3] }, tablet: { comfortable: [6, 4], compact: [8, 4] } };
+  // A page's own grid, else the one for all pages, else the density's. [columns, rows]
+  function gridOk(p, g) { return g && g.length === 2 && g[0] === Math.floor(g[0]) && g[1] === Math.floor(g[1]) && g[0] >= 2 && g[1] >= 1 && g[0] <= p.most[0] && g[1] <= p.most[1]; }
+  PD.gridOf = function (kind, dev, pg) {
+    var p = PROFILES[kind];
+    return pg && gridOk(p, pg.grid) ? pg.grid : gridOk(p, dev.grid) ? dev.grid : p.grid[dev.density] || p.grid.compact;
+  };
+  PD.gridChoices = function (kind) { var p = PROFILES[kind]; return [p.big, p.grid.comfortable, p.grid.compact]; };
+  // Items keep the places they had, so going back to the earlier grid puts everything back.
+  PD.setGrid = function (kind, dev, pg, g, all) {
+    var p = PROFILES[kind]; g = [Math.max(2, Math.min(p.most[0], g[0])), Math.max(1, Math.min(p.most[1], g[1]))];
+    if (all) { dev.grid = g; each(dev.pages, function (o) { delete o.grid; }); } else pg.grid = g;
+  };
   PD.SIZES = { s: [2, 1], m: [2, 2], l: [4, 2], w: [4, 1], t: [2, 6], x: [5, 4], b: [3, 1], f: [99, 99],
                v: [1, 3], g: [4, 3], c: [3, 2], n: [3, 3] };   // iPhone layouts only (not offered in the menus)
     // Tall and Full are clamped to the grid
@@ -127,6 +139,7 @@
     mixer:         { label: 'Mixer', g: 'sliders', tint: '#0091FF', sizes: 'lx', desc: 'A volume slider for every app that plays sound (needs DeckTools on the Mac).' },
     volume:        { label: 'Volume', g: 'volup', tint: '#8E8E93', sizes: 'sbw', desc: 'One big volume slider.' },
     brightness:    { label: 'Brightness', g: 'sun', tint: '#FFD600', sizes: 'sbw', desc: 'One big slider for the Mac’s screen brightness.' },
+    inputs:        { label: 'Monitor Input', g: 'input', tint: '#0091FF', sizes: 'lx', desc: 'Switch each monitor to another computer or cable.' },
     quota:         { label: 'Claude Usage', g: 'gauge', tint: '#D97757', sizes: 'swm', desc: 'How much of your Claude plan is used, and when it resets.' },
     usage:         { label: 'Claude API Value', g: 'gauge', tint: '#D97757', sizes: 'l', desc: 'What your Claude work would have cost through the API: today, 7 and 30 days, by model.' },
     claudecode:    { label: 'Claude Code', g: 'terminal', tint: '#D97757', sizes: 'swmtlx', desc: 'Your running Claude Code sessions: working, waiting for you, or done.' },
@@ -165,8 +178,11 @@
     house: '<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19h4.5v-5h3v5H18V9.5"/>',
     briefcase: '<rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12h17"/>',
     headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+    deaf: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M4 4l16 16"/>',
+    channel: '<path d="M4 8h13M13.5 4.500L17 8l-3.500 3.500M20 16H7M10.500 12.500L7 16l3.500 3.500"/>',
     bubble: '<path d="M12 4.5c4.7 0 8 3 8 6.8s-3.3 6.8-8 6.8c-1 0-2-.1-2.9-.4L5 19.5l1.2-3.4C4.8 14.9 4 13.2 4 11.3 4 7.5 7.3 4.5 12 4.5z"/>',
     desktop: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>',
+    input: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20M7.5 10.500h8M12.800 7.800l2.700 2.700-2.700 2.700"/>',
     inhdmi1: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><text x="12" y="13.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif" fill="currentColor" stroke="none">H1</text>',
     inhdmi2: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><text x="12" y="13.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif" fill="currentColor" stroke="none">H2</text>',
     indp: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><text x="12" y="13.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif" fill="currentColor" stroke="none">DP</text>',
@@ -248,10 +264,11 @@
     sleep:      { label: 'Display Sleep', g: 'sleep' },
     rest:       { label: 'Screen Off', g: 'moon' },
     screenshot: { label: 'Screenshot', g: 'shot' },
-    inhdmi1:    { label: 'Monitor HDMI 1', g: 'inhdmi1' },
-    inhdmi2:    { label: 'Monitor HDMI 2', g: 'inhdmi2' },
-    indp:       { label: 'Monitor DisplayPort', g: 'indp' },
-    inusbc:     { label: 'Monitor USB-C', g: 'inusbc' },
+    inhdmi1:    { label: 'Monitor HDMI 1', g: 'inhdmi1', old: true },
+    inhdmi2:    { label: 'Monitor HDMI 2', g: 'inhdmi2', old: true },
+    indp:       { label: 'Monitor DisplayPort', g: 'indp', old: true },
+    inusbc:     { label: 'Monitor USB-C', g: 'inusbc', old: true },
+    inputs:     { label: 'Monitor Input', g: 'input', modern: true },
     cam:        { label: 'Camera → Mac', g: 'cam', modern: true },
     mic:        { label: 'Mic → Mac', g: 'mic', modern: true }
   };
@@ -261,7 +278,7 @@
   PD.launcher = { selected: [], all: [] };
   PD.appByPath = function (p) { return find(PD.launcher.all, function (a) { return a.path === p; }); };
   PD.appByName = function (n) { return find(PD.launcher.all, function (a) { return a.name === n; }); };
-  PD.iconUrl = function (path) { return api.url('/icon', 'path=' + encodeURIComponent(path) + (PD.iconPx ? '&px=' + PD.iconPx : '')); };
+  PD.iconUrl = function (path, big) { return api.url('/icon', 'path=' + encodeURIComponent(path) + (big ? '&px=440' : PD.iconPx ? '&px=' + PD.iconPx : '')); };
   PD.modern = 'isSecureContext' in root;
 
   // ---------------------------------------------------------------- default layout
@@ -284,7 +301,7 @@
     function page(name, glyph, items) { return { id: uid(), name: name, icon: glyph, shortcut: '', items: items }; }
     var claude = { t: 'claude' };
     return {
-      v: 1, theme: 'auto', wallpaper: 'aurora', accent: '#0091FF', glass: true,
+      v: 1, theme: 'auto', wallpaper: 'music', accent: 'auto', wallV: 1, glass: true,
       notifications: { enabled: true, preview: true, badges: true, banners: true, muted: [] },
       devices: {
         classic: { density: 'comfortable', labels: true, dock: { on: false, items: [] }, pages: [
@@ -404,6 +421,13 @@
     item.pos = [pl.c, pl.r];
     return true;
   };
+  // What a page has no room for goes to a new page after it, with the same grid.
+  PD.spill = function (dev, i, over) {
+    var pg = dev.pages[i], fresh = { id: PD.uid(), name: pg.name + ' 2', icon: pg.icon, shortcut: '', items: over.map(function (n) { var it = pg.items[n]; delete it.pos; return it; }) };
+    if (pg.grid) fresh.grid = pg.grid.slice();
+    pg.items = pg.items.filter(function (_, n) { return over.indexOf(n) < 0; });
+    dev.pages.splice(i + 1, 0, fresh);
+  };
   PD.saveLayout = function (layout, cb) {
     api.req('POST', api.url('/layout'), JSON.stringify(layout), function (s, t) {
       var j = {}; try { j = JSON.parse(t); } catch (e) {}
@@ -489,6 +513,7 @@
           if (name === 'inusbc') deckToast('Turn the other device off: the monitor comes back to the Mac by itself');
           else deckToast(/true/.test(t) ? PD.ACTIONS[name].label : 'No external monitor answered');
         }); break;
+      case 'inputs': if (PD.current && PD.current.kind === 'phone') PD.current.inputSheet(); else deckToast('Switch monitor inputs from the iPhone'); break;
       case 'cam': PD.media.toggleCam(); break;
       case 'mic': PD.media.toggleMic(); break;
     }
@@ -1492,6 +1517,8 @@
   // ---------- wallpaper: painted once per song from the artwork's two main colors, then just an image
   function hsl(h, s, l, a) { return 'hsla(' + Math.round(h) + ',' + Math.round(s * 100) + '%,' + Math.round(l * 1000) / 10 + '%,' + a + ')'; }
   var WALL_DEFAULT = [[188, .7], [10, .7]];
+  // The chosen wallpapers, painted the same way. 'music' takes its colors from the cover of the song.
+  var WALL_FIXED = { aurora: [[236, .62], [28, .62]], ocean: [[208, .7], [174, .62]], sunset: [[348, .6], [38, .7]], graphite: [[222, .09], [222, .09]] };
   function paintWall(c2, night, cover) {
     var A = c2[0], B = c2[1], c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = 1688; c.height = 780; g.scale(2, 2);
@@ -1559,19 +1586,21 @@
   }
   Deck.prototype.wall = function (d) {
     var self = this, night = / night\b/.test(this.root.className), mu = (d && d.music) || {}, id = mu.id && mu.hasArt ? mu.id : '';
-    function show(c2) {
-      var k = JSON.stringify(c2) + night + (self.cover ? self.wallId : ''); if (self.wallKey === k) return; self.wallKey = k; self.wallColors = c2;
+    function show(c2, cover) {
+      var k = JSON.stringify(c2) + night + (cover ? self.coverId : ''); if (self.wallKey === k) return; self.wallKey = k;
       var st = self.root.style;
-      st.setProperty('--wall', 'url(' + paintWall(c2, night, self.cover) + ')');
+      st.setProperty('--wall', 'url(' + paintWall(c2, night, cover) + ')');
       st.setProperty('--wa', hsl(c2[0][0], c2[0][1], night ? .3 : .42, .36)); st.setProperty('--wb', hsl(c2[1][0], c2[1][1], night ? .55 : .68, .32));
       st.setProperty('--wl', hsl(c2[0][0], Math.max(.5, c2[0][1]), night ? .68 : .32, 1));
     }
-    if (!this.wallColors) { var was = null; try { was = JSON.parse(store('wall-colors')); } catch (e) {} show(was || WALL_DEFAULT); }
-    else show(this.wallColors);   // night and day differ
+    var fixed = WALL_FIXED[this.layout.wallpaper];
+    if (fixed) { show(fixed); return; }
+    if (!this.wallColors) { var was = null; try { was = JSON.parse(store('wall-colors')); } catch (e) {} this.wallColors = was || WALL_DEFAULT; }
+    show(this.wallColors, this.cover);   // night and day differ
     if (!id || id === this.wallId || this.opts.edit) return;   // nothing playing: keep the last colors
     this.wallId = id;
     var img = new Image();
-    img.onload = function () { if (self.wallId !== id) return; try { var c2 = coverColors(img); self.cover = img; store('wall-colors', JSON.stringify(c2)); show(c2); } catch (e) {} };
+    img.onload = function () { if (self.wallId !== id) return; try { var c2 = coverColors(img); self.cover = img; self.coverId = id; self.wallColors = c2; store('wall-colors', JSON.stringify(c2)); if (!WALL_FIXED[self.layout.wallpaper]) show(c2, img); } catch (e) {} };
     img.src = api.url('/artwork', 'id=' + encodeURIComponent(id));
   };
 
@@ -1624,7 +1653,7 @@
   // With nothing urgent it is the bar's accessory (tabViewBottomAccessory): the running timer or the song, from any page.
   Deck.prototype.status = function (d) {
     var e = this.statEl, self = this; if (!e) return; if (d) this.lastData = d; d = this.lastData || {};
-    var c = ccCount(), low = find(batteryList(d), function (b) { return !b.charging && b.level <= 20; }), h = '', run = null, mu = d.music || {}, items = (this.device().pages[this.page] || {}).items || [];
+    var c = ccCount(), low = find(batteryList(d), function (b) { return !b.charging && b.level <= 20; }), h = '', run = null, call = false, mu = d.music || {}, items = (this.device().pages[this.page] || {}).items || [];
     var fresh = find((ccNow.data || {}).sessions || [], function (x) { return ccKind(x) === 'done' && Date.now() + macTime.skew - x.finished < 6e5; });
     function shows(w) { return !!find(items, function (it) { return it.t === 'w' && it.w === w; }); }
     function go(w) { return function () { each(self.device().pages, function (pg, i) { if (find(pg.items, function (it) { return it.w === w && (it.s === 'x' || it.s === 'n'); })) self.goTo(i); }); }; }
@@ -1634,13 +1663,14 @@
     else if (c.waiting) { h = mark2('wait') + c.waiting + (c.waiting > 1 ? ' need you' : ' needs you'); run = go('claudecode'); }
     else if (c.ask) { h = mark2('ask') + c.ask + (c.ask > 1 ? ' questions' : ' question'); run = go('claudecode');
       if (c.ask === 1) { var one = find(ccNow.data.sessions, function (x) { return ccKind(x) === 'ask'; }); if (one.question.ask) run = function () { self.question(one); }; } }
-    else if (this.tm && !this.tmEl) { h = '<span class="mk' + (this.tm.mic === false ? ' warn' : '') + '">' + icon(G[this.tm.mic === false ? 'micoff' : 'mic']) + '</span>In a meeting'; run = function () { self.tmAway = null; self.meeting(self.tm); self.status(); }; }
+    else if (this.tm && !this.tmEl) { call = true; h = '<span class="mk' + (this.tm.mic === false ? ' warn' : '') + '">' + icon(G[this.tm.mic === false ? 'micoff' : 'mic']) + '</span>' + (this.tm.app ? 'In a call' : 'In a meeting'); run = function () { self.tmAway = null; self.meeting(self.tm); self.status(); }; }
     else if (this.soon && !this.soon.door && !this.jnEl && !this.tm) { var sm = Math.ceil((this.soon.start - Date.now() - macTime.skew) / 6e4); h = '<span class="mk">' + icon(G.calendar) + '</span>' + (sm > 0 ? 'Meeting in ' + sm + ' min' : 'Meeting started'); run = function () { self.jnLater[self.soon.key] = 'open'; self.upcoming(PD.data); }; }
     else if (low) h = '<span class="mk warn">' + icon(MARK.warn) + '</span>' + esc(low.kind === 'phone' ? 'iPhone' : low.name || low.kind) + ' ' + low.level + '%';
     else if (fresh) { h = mark2('done') + '<span class="ell">' + esc(fresh.name) + '</span>'; run = function () { openSession(fresh, function () { self.status(); }); }; }
     else if (mu.title && !shows('music')) { h = '<span class="ell">' + esc(mu.title) + '</span><span class="mk pp">' + icon(G[mu.playing ? 'pause' : 'play']) + '</span>'; run = function () { mu.playing = !mu.playing; media('playpause'); self.status(); }; }
     else if (c.busy) { h = mark2('busy') + c.busy + ' working'; run = go('claudecode'); }
     this.statRun = run;
+    e.className = e.className.replace(/ call\b/g, '') + (call ? ' call' : '');
     if (h !== this.statHtml) { this.statHtml = h; e.innerHTML = h; e.setAttribute('aria-label', e.textContent); }
   };
 
@@ -2008,7 +2038,7 @@
   // ---------- Mac controls as named tiles, one or two cells wide
   var CT = {
     focus: ['Focus', 'On or off'], dark: ['Dark Mode'], awake: ['Keep Awake'], micmute: ['Microphone'], leftright: ['Split View'], fill: ['Full Screen'],
-    screenshot: ['Screenshot'], sleep: ['Sleep Display', 'The Mac stays on'], rest: ['Screen Off', 'This iPhone'], audioout: ['Sound Output', 'Tap to switch'], speedtest: ['Speed Test'], playpause: ['Play'], prev: ['Previous'], next: ['Next']
+    screenshot: ['Screenshot'], sleep: ['Sleep Display', 'The Mac stays on'], rest: ['Screen Off', 'This iPhone'], audioout: ['Sound Output', 'Tap to switch'], inputs: ['Monitor Input', 'Tap to switch'], speedtest: ['Speed Test'], playpause: ['Play'], prev: ['Previous'], next: ['Next']
   };
   function controlTile(it, box, ac) {
     var wide = PD.sizeOf(it)[0] > 1, c = CT[it.a] || [ac.label], node = el('div', 'key ct' + (wide ? ' wd' : '') + (ac.alert ? ' alert' : ''));
@@ -2029,10 +2059,16 @@
   // ---------- the glass bar
   Deck.prototype.bar = function (hdr, tabs) {
     var self = this, n = this.device().pages.length, w = 50 * (n - 1) + 108 + 8, b = el('div', 'gl pbar', '<i class="lens"></i><span class="pill"></span>');
-    b.appendChild(tabs); px(b, { width: w, left: (this.W - w) / 2 });
-    q(b, '.lens').style.backgroundPosition = -(this.W - w) / 2 + 'px ' + -(this.H - 64) + 'px';
+    var other = this.opts.edit ? null : PD.other, left = (this.W - w - (other ? 82 : 0)) / 2;   // the bar and the button for the other computer sit in the middle together
+    b.appendChild(tabs); px(b, { width: w, left: left });
+    q(b, '.lens').style.backgroundPosition = -left + 'px ' + -(this.H - 64) + 'px';
     hdr.appendChild(b); this.barEl = b;
-    this.root.style.setProperty('--ww', this.W + 'px'); this.root.style.setProperty('--bx', (this.W - w) / 2 + 10 - this.geo.pad + 'px');
+    this.root.style.setProperty('--ww', this.W + 'px'); this.root.style.setProperty('--bx', left + 10 - this.geo.pad + 'px');
+    if (other) {
+      var o = el('div', 'gl pother' + (other.dot ? ' dot' : ''), '<i class="lens"></i>' + icon(other.icon) + '<span>' + esc(other.name) + '</span>');
+      px(o, { left: left + w + 10 }); q(o, '.lens').style.backgroundPosition = -(left + w + 10) + 'px ' + -(this.H - 64) + 'px';
+      o.setAttribute('role', 'button'); o.setAttribute('aria-label', 'Show ' + other.name); lively(o); tap(o, function () { other.run(); }); hdr.appendChild(o);
+    }
     if (this.opts.edit) return;
     function at(e) {   // slide a finger along the bar to change pages
       var x = (e.touches[0].clientX - b.getBoundingClientRect().left) / (self.scale || 1), p = self.page, i = x - 4 < p * 50 ? Math.floor((x - 4) / 50) : x - 4 < p * 50 + 108 ? p : Math.floor((x - 62) / 50);
@@ -2094,17 +2130,21 @@
   Deck.prototype.theme = function () {
     var L = this.layout, t = L.theme || 'auto';
     var night = t === 'night' || (t === 'auto' && (PD.data.dark === undefined ? true : PD.data.dark));
-    var cls = 'pd pd-' + this.kind + (night ? ' night' : ' day') + ' wp-' + (L.wallpaper || 'aurora') +
+    var cls = 'pd pd-' + this.kind + (night ? ' night' : ' day') + ' wp-' + (L.wallpaper === 'music' ? 'graphite' : L.wallpaper || 'aurora') +
       (this.p.fx && PD.modern ? ' fx' : '') + (L.glass === false ? ' noglass' : '') +
       (this.device().labels === false ? ' nolabels' : '') + (this.opts.edit ? ' edit' : '') + (this.arranging ? ' jiggle' : '') + (this.dimmed ? ' dimmed' : '') + (this.isLocked ? ' locked' : '') + (this.mini ? ' mini' : '') + (this.apEl && this.kind === 'phone' ? ' asking' : '');
     if (this.root.className !== cls) this.root.className = cls;
     if (this.kind === 'phone') this.wall(PD.data);
-    this.root.style.setProperty('--accent', L.accent || '#0091FF');
+    var ac = /^#[0-9a-f]{6}$/i.test(L.accent) ? L.accent : '', st = this.root.style; st.setProperty('--accent', ac || '#0091FF');
+    if (this.kind === 'phone') {   // what is on, sliders and the open page take the accent; without one they stay white
+      var c = ac && [1, 3, 5].map(function (i) { return parseInt(ac.substr(i, 2), 16); }), v = ac ? { '--on': ac, '--on-label': c[0] * .299 + c[1] * .587 + c[2] * .114 > 140 ? '#0a0d10' : '#fff', '--fil': 'rgba(' + c + ',.62)', '--sel': 'rgba(' + c + ',.5)', '--pg': ac } : {};
+      each(['--on', '--on-label', '--fil', '--sel', '--pg'], function (k) { if (v[k]) st.setProperty(k, v[k]); else st.removeProperty(k); });
+    }
   };
 
-  Deck.prototype.geometry = function () {
+  Deck.prototype.geometry = function (i) {
     var p = this.p, dev = this.device(), W = this.W, H = this.H;
-    var grid = p.grid[dev.density] || p.grid.compact, cols = grid[0], rows = grid[1];
+    var grid = PD.gridOf(this.kind, dev, dev.pages[i]), cols = grid[0], rows = grid[1];
     var dockH = dev.dock && dev.dock.on ? p.dockH : 0;
     var top = p.header, bottom = H - p.foot - dockH, pad = this.side === undefined ? p.pad : this.side;
     var cw = (W - 2 * pad - (cols - 1) * p.gap) / cols, ch = (bottom - top - (rows - 1) * p.gap) / rows;
@@ -2113,11 +2153,24 @@
     // Concentric corners: tiles take 13 % of a 2×2 widget's short side, like iOS home-screen widgets.
     var r = Math.round(Math.min(2 * cw + p.gap, 2 * ch + p.gap) * .13);
     if (this.kind === 'phone') r = 31;   // the screen's 47 pt corner minus the 16 pt margin
-    return { cols: cols, rows: rows, cw: cw, ch: ch, top: top, areaH: bottom - top, dockH: dockH, fs: fs, pad: pad, gap: p.gap, r: r };
+    // Icons stay at Home Screen size on the usual grids; a page with fewer cells is there to have bigger ones.
+    var usual = p.grid.comfortable, icon = cols < usual[0] || rows < usual[1] ? p.icon * 2 : p.icon;
+    return { icon: icon, cols: cols, rows: rows, cw: cw, ch: ch, top: top, areaH: bottom - top, dockH: dockH, fs: fs, pad: pad, gap: p.gap, r: r };
   };
 
   Deck.prototype.render = function () {
-    var self = this, p = this.p, dev = this.device(), r = this.root, g = this.geo = this.geometry();
+    var gal = this.galEl, gb = gal && q(gal, '.gb'), at = gb ? gb.scrollTop : 0;
+    var sheet = this.gridEl;
+    if (this.menuEl) this.closeMenu();   // it points at an item that is drawn anew
+    this.draw();
+    if (gal) { this.root.appendChild(gal); gb.scrollTop = at; }   // the Add list stays open when the keyboard comes or goes
+    if (this.waEl) { this.root.appendChild(this.waScrim); this.root.appendChild(this.waEl); }
+    if (sheet) this.root.appendChild(sheet);
+    if (this.inEl) this.root.appendChild(this.inEl);
+    if (this.talkEl) { this.root.appendChild(this.talkScrim); this.root.appendChild(this.talkEl); }   // drawing empties the page: keep an open sheet
+  };
+  Deck.prototype.draw = function () {
+    var self = this, p = this.p, dev = this.device(), r = this.root, g = this.geo = this.geometry(this.page);
     this.theme();
     px(r, { width: this.W, height: this.H });
     r.style.fontSize = p.font + 'px';
@@ -2150,10 +2203,11 @@
       if (p.dotsInHeader) q(hdr, '.hright').style.top = '14px';   // same line as the battery ticker
     }
     // Edit mode (jiggle): "+" opens the gallery, Done leaves edit mode
-    var abar = el('div', 'abar', '<div class="aplus">+</div><div class="adone">Done</div>');
-    px(q(abar, '.aplus'), { left: g.pad }); px(q(abar, '.adone'), { right: g.pad });
+    var abar = el('div', 'abar', '<div class="aplus">+</div><div class="agrid" role="button" aria-label="Grid size">' + icon(G_GRID) + '</div><div class="adone">Done</div>');
+    px(q(abar, '.aplus'), { left: g.pad }); px(q(abar, '.agrid'), { left: g.pad + (phone ? 52 : 38) }); px(q(abar, '.adone'), { right: g.pad });
     hdr.appendChild(abar);
     tap(q(abar, '.aplus'), function () { self.openGallery(); });
+    tap(q(abar, '.agrid'), function () { self.openGrid(); });
     tap(q(abar, '.adone'), function () { self.arrange(false); });
     r.appendChild(hdr);
     this.hdr = hdr;
@@ -2168,7 +2222,9 @@
     this.pager = pager; this.track = track;
     this.pages = [];
     this.overflow = [];
+    this.geos = [];
     each(dev.pages, function (pg, i) {
+      var g = self.geo = self.geos[i] = self.geometry(i);
       var pe = el('div', 'page'); if (g.ch < 72) pe.setAttribute('data-tight', ''); px(pe, { left: i * self.W + (self.isLocked && phone ? (g.cw + g.gap) / 2 : 0), width: self.W, top: bleed, height: g.areaH }); pe.style.fontSize = g.fs + 'px';
       pe.style.setProperty('--r', g.r + 'px');
       track.appendChild(pe);
@@ -2187,6 +2243,7 @@
       });
       self.pages.push({ el: pe, live: live });
     });
+    this.geo = this.geos[this.page] || g;
 
     // footer dots (+ page name on the 4S, which has no tab bar)
     var dots = el('div', 'dots');
@@ -2255,7 +2312,7 @@
     } else {
       var labelH = this.device().labels === false || inDock ? 0 : 17;
       // cap = the visible squircle (macOS icon margins are cropped away), sized like iOS home-screen icons
-      var size = inDock ? box.width : Math.round(Math.min((box.width + g.gap) * .8, (box.height + g.gap - labelH) * .85, box.height - labelH, this.p.icon));
+      var size = inDock ? box.width : Math.round(Math.min((box.width + g.gap) * .8, (box.height + g.gap - labelH) * .85, box.height - labelH, g.icon));
       var capTop = inDock ? 0 : Math.max(0, (box.height - size - labelH) / 2);
       node = el('div', 'key');
       if (!inDock) px(node, { left: box.left, top: box.top, width: box.width, height: box.height });
@@ -2275,7 +2332,7 @@
       if (it.t === 'app') {
         var a = PD.appByPath(it.path) || (it.name && PD.appByName(it.name));
         path = a ? a.path : it.path; label = a ? a.name : it.name || 'App';
-        cap.innerHTML = '<img src="' + esc(PD.iconUrl(path)) + '" alt="">'; cap.className += ' mac';
+        cap.innerHTML = '<img src="' + esc(PD.iconUrl(path, size > 80)) + '" alt="">'; cap.className += ' mac';
         run = function () { launch(path, label); };
       } else if (it.t === 'claude') {
         // Talk to Claude: tap to speak (the device's own mic) and start or continue a Claude conversation on the Mac
@@ -2351,6 +2408,8 @@
     i = Math.max(0, Math.min(dev.pages.length - 1, i));
     var changed = i !== this.page;
     this.page = i;
+    if (this.geos && this.geos[i]) this.geo = this.geos[i];
+    if (changed) this.closeGrid();
     if (this.kind === 'phone') { this.minimize(false); this.status(); }
     this.place(true);
     if (!changed) return;
@@ -2420,7 +2479,7 @@
     var self = this, timer = null, sx = 0, sy = 0, moved = false, mode = null;
     function unpress() { node.className = node.className.replace(/ down/g, ''); }
     node.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1 || self.menuEl || self.galEl) return;
+      if (e.touches.length !== 1 || self.menuEl || self.galEl || self.gridEl) return;
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; mode = null;
       if (self.arranging) return;
       if (it.t !== 'w') node.className += ' down';
@@ -2450,19 +2509,21 @@
     node.addEventListener('click', function () { if (!self.arranging && run && !self.menuEl) run(); });
   };
 
+  function can(it) { return !PD.usable || PD.usable(it); }   // the Windows page says what its computer can't do
   function onTap(node, fn) {   // tap that never reaches the item underneath
     node.addEventListener('touchstart', function (e) { e.stopPropagation(); });
     node.addEventListener('touchmove', function (e) { e.stopPropagation(); });
     node.addEventListener('touchend', function (e) { e.stopPropagation(); e.preventDefault(); fn(); });
     node.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
   }
+  var G_GRID = '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>';
   var G_RESIZE = G.resize || '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>';
 
   Deck.prototype.arrange = function (on) {
     on = !!on;
     if (!!this.arranging === on || on && this.isLocked) return;
     this.arranging = on;
-    this.closeMenu(); this.closeGallery();
+    this.closeMenu(); this.closeGallery(); this.closeGrid();
     this.theme();
     if (on) this.decorate();
     else {
@@ -2545,7 +2606,8 @@
         });
       });
     }
-    opt('Edit Deck', '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>', function () { self.arrange(true); });
+    opt('Edit Deck', G.pencil || '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', function () { self.arrange(true); });
+    if (zone !== 'dock') opt('Grid Size', G_GRID, function () { self.arrange(true); self.openGrid(); });
     opt('Remove from ' + where, '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', function () { self.removeItem(zone, idx); }, 'red');
     menu.innerHTML = opts.map(function (o, i) { return '<div class="ci ' + o.cls + '" data-o="' + i + '"><span>' + esc(o.label) + '</span>' + (o.glyph ? icon(o.glyph) : '') + '</div>'; }).join('');
     this.root.appendChild(scrim); this.root.appendChild(menu);
@@ -2562,6 +2624,33 @@
   Deck.prototype.closeMenu = function () {
     if (this.menuEl) { this.root.removeChild(this.menuEl); this.root.removeChild(this.scrimEl); }
     this.menuEl = this.scrimEl = null;
+  };
+
+  // ----- how many columns and rows this page has: fewer cells, bigger apps
+  Deck.prototype.openGrid = function () {
+    if (this.isLocked) return;
+    var self = this, sh = el('div', 'gridsh'); this.closeGallery(); this.closeGrid();
+    each(['touchstart', 'touchmove', 'touchend', 'mousedown', 'click'], function (n) { sh.addEventListener(n, function (e) { e.stopPropagation(); }); });
+    this.gridEl = sh; this.root.appendChild(sh); this.fillGrid();
+  };
+  Deck.prototype.closeGrid = function () { var g = this.gridEl; this.gridEl = null; if (g && g.parentNode) g.parentNode.removeChild(g); };
+  Deck.prototype.fillGrid = function () {
+    var self = this, sh = this.gridEl, dev = this.device(), pg = dev.pages[this.page], now = PD.gridOf(this.kind, dev, pg), most = this.p.most, over = this.overflow.length;
+    function step(i, name) { return '<div class="gst"><span>' + name + '</span><b data-s="' + i + ',-1"' + (now[i] <= (i ? 1 : 2) ? ' class="off"' : '') + ' role="button" aria-label="Fewer ' + name + '">−</b><em class="num">' + now[i] + '</em><b data-s="' + i + ',1"' + (now[i] >= most[i] ? ' class="off"' : '') + ' role="button" aria-label="More ' + name + '">+</b></div>'; }
+    sh.innerHTML = '<div class="grw">' + PD.gridChoices(this.kind).map(function (c) { return '<span class="gch num' + (c[0] === now[0] && c[1] === now[1] ? ' on' : '') + '" role="button" data-g="' + c.join() + '">' + c.join('×') + '</span>'; }).join('') +
+      step(0, 'Columns') + step(1, 'Rows') + '</div><div class="grw"><span class="gch" data-all="1" role="button">Use on all pages</span>' +
+      (over ? '<span class="gch warn" data-over="1" role="button">' + over + (over > 1 ? ' don’t fit' : ' doesn’t fit') + ' · Move to a new page</span>' : '') + '<span class="gch go" data-x="1" role="button">Done</span></div>';
+    function set(g, all) { PD.setGrid(self.kind, dev, pg, g, all); self.commit(); self.fillGrid(); }
+    each(sh.querySelectorAll('.gch, .gst b'), function (n) {
+      onTap(n, function () {
+        var g = n.getAttribute('data-g'), s = n.getAttribute('data-s');
+        if (g) set(g.split(',').map(Number));
+        else if (s) { s = s.split(',').map(Number); var to = [now[0], now[1]]; to[s[0]] += s[1]; set(to); }
+        else if (n.getAttribute('data-all')) { set(now, true); self.toast('All pages are ' + now.join('×')); }
+        else if (n.getAttribute('data-over')) { PD.spill(dev, self.page, self.overflow); self.commit(); self.fillGrid(); self.toast('Moved to ' + dev.pages[self.page + 1].name); }
+        else self.closeGrid();
+      });
+    });
   };
 
   // ----- free dragging between cells (and across pages at the screen edge)
@@ -2599,7 +2688,7 @@
   Deck.prototype.dragToPage = function (dir) {
     var D = this.dragging, dev = this.device(), to = this.page + dir; if (!D) return;
     if (to < 0 || to >= dev.pages.length) return;
-    var g = this.geo, item = dev.pages[this.page].items.splice(D.idx, 1)[0];
+    var g = this.geos[to], item = dev.pages[this.page].items.splice(D.idx, 1)[0];
     delete item.pos;
     var ok = PD.addItem(dev.pages[to].items, item, g.cols, g.rows);
     if (!ok) dev.pages[this.page].items.splice(D.idx, 0, item);
@@ -2614,21 +2703,23 @@
   // elsewhere the sheet takes typed or keyboard-dictated text. The first message starts a new chat,
   // anything within 5 minutes continues it.
   PD.talkAt = 0;
+  // On the Home Screen, Safari offers speech recognition that starts and then never answers: type or dictate there.
+  function onHomeScreen() { return !!navigator.standalone || !!(root.matchMedia && matchMedia('(display-mode: standalone)').matches); }
   Deck.prototype.talk = function (mode) {
     // The 4S has no speech recognition of its own: the Mac listens through its microphone instead.
     if (this.kind === 'classic' && mode !== 'note' && PD.data.voice && PD.data.voice.on) { api.post('/voice', { cmd: 'listen' }, PD.refresh); return; }
-    var self = this, R = root.SpeechRecognition || root.webkitSpeechRecognition, listen = !!(R && root.isSecureContext);
+    var self = this, R = root.SpeechRecognition || root.webkitSpeechRecognition, listen = !!(R && root.isSecureContext && !onHomeScreen());
     this.closeTalk();
     var note = mode === 'note', cont = !note && mode !== 'ask' && Date.now() - PD.talkAt < 5 * 60000;
     var scrim = el('div', 'ctx-scrim'), t = el('div', 'talk');
     t.innerHTML = '<div class="tk-orb' + (note ? ' note' : '') + '"><i></i><i></i>' + icon(note ? G.note : G.claude) + '</div>' +
       '<div class="tk-h">' + (note ? 'New Note' : cont ? 'Reply to Claude' : mode === 'ask' ? 'Ask Claude' : 'Talk to Claude') + '</div>' +
-      (listen ? '<div class="tk-tx">Listening…</div>' : '<textarea class="tk-in" placeholder="Type, or use the keyboard’s dictation key"></textarea>') +
+      (listen ? '<div class="tk-tx">Listening…</div>' : '<textarea class="tk-in" dir="auto" placeholder="Type, or use the keyboard’s dictation key"></textarea>') +
       '<div class="tk-b"><span class="tk-x">Cancel</span><span class="tk-s">' + (listen ? 'Done' : 'Send') + '</span></div>' +
       (!listen && PD.modern && !root.isSecureContext ? '<div class="tk-hint">Open the secure deck to talk instead of typing.</div>' : '');
     this.root.appendChild(scrim); this.root.appendChild(t);
     this.talkEl = t; this.talkScrim = scrim;
-    var text = '', rec = null, sent = false;
+    var text = '', rec = null, sent = false, watch = null;
     function setState(cls, msg) { t.className = 'talk ' + cls; var tx = q(t, '.tk-tx'); if (tx && msg !== undefined) tx.textContent = msg; }
     function send() {
       if (sent) return;
@@ -2651,24 +2742,46 @@
         self.toast(cont ? 'Sent to Claude' : 'New conversation with Claude');
       });
     }
+    // Nothing heard, and no word from Safari either: let go of the microphone and offer the keyboard instead.
+    function useKeyboard() {
+      var old = rec; rec = null; clearTimeout(watch);
+      if (old) { old.onresult = old.onerror = old.onend = null; try { old.abort(); } catch (e) {} }
+      if (!listen || self.talkEl !== t) return;
+      listen = false;
+      var box = el('div', '', '<textarea class="tk-in" dir="auto" placeholder="Type, or use the keyboard’s dictation key"></textarea>').firstChild, tx = q(t, '.tk-tx');
+      box.value = text; tx.parentNode.replaceChild(box, tx);
+      q(t, '.tk-s').textContent = 'Send'; setState('');
+      typing();
+    }
+    function typing() {   // at the top, so the keyboard doesn't cover it
+      var inp = q(t, '.tk-in');
+      inp.onfocus = function () { t.className = 'talk typing'; };
+      inp.focus();
+    }
+    function finish() {   // Safari normally ends by itself a moment after stop()
+      rec.stop(); clearTimeout(watch);
+      watch = setTimeout(function () { if (rec) { if (text) { var said = rec; rec = null; said.onend = said.onerror = null; said.abort(); send(); } else useKeyboard(); } }, 1500);
+    }
     function start() {
-      if (!listen) { var inp = q(t, '.tk-in'); inp.focus(); return; }
+      if (!listen) { typing(); return; }
       text = ''; sent = false;
       rec = new R(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
       rec.onresult = function (e) {
         var fin = '', interim = '';
         for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else interim += e.results[i][0].transcript; }
         text = fin + interim; setState('live', text || 'Listening…');
+        if (text) clearTimeout(watch);
       };
-      rec.onerror = function (e) { setState('idle', e.error === 'not-allowed' ? 'Allow the microphone for this page in Safari.' : 'Could not hear you. Tap to try again.'); rec = null; };
-      rec.onend = function () { rec = null; if (text) send(); else if (!sent) setState('idle', 'Didn’t catch that. Tap the orb to try again.'); };
+      rec.onerror = function (e) { clearTimeout(watch); setState('idle', e.error === 'not-allowed' ? 'Allow the microphone for this page in Safari.' : 'Could not hear you. Tap to try again.'); rec = null; };
+      rec.onend = function () { rec = null; clearTimeout(watch); if (text) send(); else if (!sent) setState('idle', 'Didn’t catch that. Tap the orb to try again.'); };
       setState('live', 'Listening…');
-      rec.start();
+      watch = setTimeout(function () { if (rec && !text) useKeyboard(); }, 8000);
+      try { rec.start(); } catch (e) { useKeyboard(); }
     }
-    onTap(q(t, '.tk-orb'), function () { if (rec) rec.stop(); else start(); });
-    onTap(q(t, '.tk-x'), function () { if (rec) rec.abort(); self.closeTalk(); });
-    onTap(q(t, '.tk-s'), function () { if (rec) rec.stop(); else send(); });
-    onTap(scrim, function () { if (rec) rec.abort(); self.closeTalk(); });
+    onTap(q(t, '.tk-orb'), function () { if (rec) finish(); else start(); });
+    onTap(q(t, '.tk-x'), function () { clearTimeout(watch); if (rec) rec.abort(); self.closeTalk(); });
+    onTap(q(t, '.tk-s'), function () { if (rec) finish(); else send(); });
+    onTap(scrim, function () { clearTimeout(watch); if (rec) rec.abort(); self.closeTalk(); });
     start();   // must run inside the tap so iOS allows the mic / keyboard
   };
   // ----- WhatsApp conversation: bubbles, quick replies, reply field (voice dictation on modern devices)
@@ -2685,7 +2798,7 @@
     this.waEl = this.waScrim = null;
   };
   Deck.prototype.waPane = function (box, chat, sheet) {
-    var self = this, info = {}, R = root.SpeechRecognition || root.webkitSpeechRecognition, canTalk = !!(R && root.isSecureContext);
+    var self = this, info = {}, R = root.SpeechRecognition || root.webkitSpeechRecognition, canTalk = !!(R && root.isSecureContext && !onHomeScreen());
     clearInterval(box.timer);
     box.innerHTML = '<div class="row wa-top">' + (sheet ? '<span class="wa-x press">' + icon(G.chevleft || '<path d="M15 5l-7 7 7 7"/>') + '</span>' : '') +
       '<span class="wa-who grow ell">…</span></div><div class="wa-msgs"></div><div class="wa-quick"></div>' +
@@ -2744,7 +2857,9 @@
     this.openGallery('projects');
   };
   Deck.prototype.closeTalk = function () {
-    if (this.talkEl) { this.root.removeChild(this.talkEl); this.root.removeChild(this.talkScrim); }
+    var at = document.activeElement;
+    if (this.talkEl && at && this.talkEl.contains(at)) at.blur();   // puts the keyboard away before its field goes
+    each([this.talkEl, this.talkScrim], function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
     this.talkEl = this.talkScrim = null;
   };
 
@@ -2753,7 +2868,7 @@
     var self = this, picking = this.galPick && tab === 'projects'; this.closeGallery(); this.galPick = picking;
     tab = tab || 'widgets';
     var gal = this.galEl = el('div', 'gal');
-    gal.innerHTML = '<div class="gh"><div class="gseg"><span data-t="widgets">Widgets</span><span data-t="controls">Controls</span><span data-t="apps">Apps</span><span data-t="projects">Projects</span></div><div class="gx">Done</div></div>' +
+    gal.innerHTML = '<div class="gh"><div class="gseg"><span data-t="widgets">Widgets</span><span data-t="controls">Controls</span><span data-t="apps">Apps</span>' + (can({ t: 'project' }) ? '<span data-t="projects">Projects</span>' : '') + '</div><div class="gx">Done</div></div>' +
       (tab === 'apps' ? '<input class="gf" placeholder="Search apps" autocorrect="off" autocapitalize="none">' : '') + '<div class="gb"></div>';
     this.root.appendChild(gal);
     if (this.galPick) q(gal, '.gseg').innerHTML = '<span class="on">Open in Claude Code</span>';
@@ -2766,12 +2881,12 @@
     function fill(filter) {
       var html = [];
       if (tab === 'widgets') each(Object.keys(PD.WIDGETS), function (k) {
-        var w = PD.WIDGETS[k]; if (w.modern && !PD.modern) return;
+        var w = PD.WIDGETS[k]; if (w.modern && !PD.modern || !can({ t: 'w', w: k })) return;
         html.push('<div class="gw row"><span class="ge">' + PD.widgetIcon(k) + '</span><div class="grow"><b>' + esc(w.label) + '</b><small>' + esc(w.desc) + '</small></div><div class="gsz">' +
           PD.SIZE_ORDER.filter(function (sz) { return w.sizes.indexOf(sz) >= 0; }).map(function (sz) { return '<span data-add="w:' + k + ':' + sz + '">' + PD.SIZE_NAMES[sz] + '</span>'; }).join('') + '</div></div>');
       });
       if (tab === 'controls') each(Object.keys(PD.ACTIONS), function (k) {
-        var a = PD.ACTIONS[k]; if (a.modern && !PD.modern) return;
+        var a = PD.ACTIONS[k]; if (a.old || a.modern && !PD.modern || !can({ t: 'action', a: k })) return;
         html.push('<div class="gk" data-add="a:' + k + '"><div class="gi">' + icon(G[a.g]) + '</div><span>' + esc(a.label) + '</span></div>');
       });
       if (tab === 'projects') {
@@ -2782,17 +2897,19 @@
         });
       }
       if (tab === 'apps') {
-        var f = (filter || '').toLowerCase(), n = 0;
-        if (!f || 'claude'.indexOf(f) >= 0) html.push('<div class="ga row" data-add="c:"><span class="gi" style="background:#d97757;color:#fff">' + icon(G.waveform) + '</span><span>Talk to Claude</span></div>');
+        var f = (filter || '').toLowerCase(), n = 0, lazy = 'loading' in HTMLImageElement.prototype;
+        if (can({ t: 'claude' }) && (!f || 'claude'.indexOf(f) >= 0)) html.push('<div class="ga row" data-add="c:"><span class="gi" style="background:#d97757;color:#fff">' + icon(G.waveform) + '</span><span>Talk to Claude</span></div>');
         each(PD.launcher.all, function (a) {
           if (f && a.name.toLowerCase().indexOf(f) < 0) return;
-          if (n++ > 60) return;
-          html.push('<div class="ga row" data-add="p:' + esc(a.path) + '"><img src="' + esc(PD.iconUrl(a.path)) + '"><span>' + esc(a.name) + '</span></div>');
+          if (n++ > 60 && !lazy) return;   // an old phone can't hold hundreds of icons: it has the search
+          html.push('<div class="ga row" data-add="p:' + esc(a.path) + '"><img loading="lazy" src="' + esc(PD.iconUrl(a.path)) + '"><span>' + esc(a.name) + '</span></div>');
         });
+        if (f && !n) html.push('<div class="empty" style="padding:20px">No app with this name. A new app shows up here after a minute or two.</div>');
       }
       body.innerHTML = html.join('');
     }
     fill('');
+    if (tab === 'apps') { var had = JSON.stringify(PD.launcher.all); PD.loadLauncher(function (ok) { if (ok && self.galEl === gal && JSON.stringify(PD.launcher.all) !== had) fill((q(gal, '.gf') || {}).value); }); }   // apps installed since the deck was opened
     var f = q(gal, '.gf'); if (f) f.addEventListener('input', function () { fill(f.value); });
     // tap (not scroll) on an entry adds it
     var bx = 0, by = 0, bm = false;
@@ -2801,7 +2918,11 @@
     body.addEventListener('touchend', function (e) { if (!bm) { var t = closest(e.target, 'data-add', body); if (t) { e.preventDefault(); self.addFromGallery(t.getAttribute('data-add')); } } });
     body.addEventListener('click', function (e) { var t = closest(e.target, 'data-add', body); if (t) self.addFromGallery(t.getAttribute('data-add')); });
   };
-  Deck.prototype.closeGallery = function () { if (this.galEl) this.root.removeChild(this.galEl); this.galEl = null; this.galPick = false; };
+  Deck.prototype.closeGallery = function () {
+    var g = this.galEl, a = document.activeElement; this.galEl = null;
+    if (g && a && g.contains(a)) a.blur();   // puts the keyboard away before its field goes
+    if (g && g.parentNode) g.parentNode.removeChild(g);
+    this.galPick = false; };
   Deck.prototype.addFromGallery = function (code) {
     var kind = code.slice(0, 1), rest = code.slice(2), item, self = this;
     if (this.galPick && kind === 'j') {
@@ -2814,11 +2935,19 @@
     else if (kind === 'c') item = { t: 'claude' };
     else if (kind === 'j') { var pj = find(PD.projects || [], function (x) { return x.path === rest; }); item = { t: 'project', path: rest, name: pj ? pj.name : rest.split('/').pop() }; }
     else { var a = PD.appByPath(rest); item = { t: 'app', path: rest, name: a ? a.name : '' }; }
-    var g = this.geo, page = this.device().pages[this.page];
-    if (!PD.addItem(page.items, item, g.cols, g.rows)) { this.toast('No room on this page: remove something first'); return; }
+    // This page, else the next one with room, else a new page: adding always works.
+    var g, pages = this.device().pages, n = pages.length, to = -1, i;
+    for (i = 0; i < n && to < 0; i++) if (g = this.geos[(this.page + i) % n], PD.addItem(pages[(this.page + i) % n].items, item, g.cols, g.rows)) to = (this.page + i) % n;
+    if (to < 0) {
+      var fresh = { id: PD.uid(), name: 'Page ' + (n + 1), icon: 'sparkles', shortcut: '', items: [] };
+      g = this.geometry(-1);
+      if (!PD.addItem(fresh.items, item, g.cols, g.rows)) { this.toast('This is too large for this screen'); return; }
+      to = pages.push(fresh) - 1;
+    }
+    var full = to !== this.page; this.page = to;
     this.closeGallery();
-    this.toast('Added to ' + page.name);
     this.commit();
+    this.toast(full ? 'That page was full: added to ' + pages[to].name : 'Added to ' + pages[to].name);
   };
 
   // ---------------------------------------------------------------- data
@@ -2974,7 +3103,7 @@
     if (on === !!this.isLocked) return;
     this.isLocked = on;
     if (on) {
-      this.closeTalk(); this.waClose(); if (this.sdEl) this.soundSheet(); this.arranging = this.dragging = false;
+      this.closeTalk(); this.waClose(); if (this.sdEl) this.soundSheet(); if (this.inEl) this.inputSheet(); this.closeGrid(); this.closeGallery(); this.arranging = this.dragging = false;
       this.openPage = this.page; this.page = 0; this.rest(null); this.tfEl = null;
       this.setLayout(this.layout); this.rest('clock');
     } else {
@@ -3112,6 +3241,64 @@
   var SOUND = { airpods: '<path d="M8.500 4a3.500 3.500 0 0 0-3.500 3.500C5 9.600 6.400 11 8 11v7a1.500 1.500 0 0 0 3 0V6.500A2.500 2.500 0 0 0 8.500 4zM15.500 4A3.500 3.500 0 0 1 19 7.500c0 2.100-1.400 3.500-3 3.500v7a1.500 1.500 0 0 1-3 0V6.500A2.500 2.500 0 0 1 15.500 4z"/>',
     mac: '<rect x="4" y="5" width="16" height="11" rx="1.800"/><path d="M2 19h20"/>', screen: '<rect x="3" y="4" width="18" height="12" rx="1.800"/><path d="M9 20h6M12 16v4"/>' };
   function soundIcon(n) { return icon(/airpods|headphone|buds/i.test(n) ? SOUND.airpods : /^MacBook|^Mac Sp/i.test(n) ? SOUND.mac : /speaker|homepod|חדר/i.test(n) ? G.audioout : SOUND.screen); }
+  // Which cable each monitor shows. Each monitor is asked what it has. The sheet and the widget show the same list.
+  var monIn = { mons: null, silent: 0, busy: '', at: 0, note: '', views: [] };
+  function monPaint() { monIn.views = monIn.views.filter(function (v) { var on = document.documentElement.contains(v.box); v.seen = v.seen || on; return on || !v.seen; }); each(monIn.views, function (v) { v.paint(); }); }
+  // A monitor that changes its input says nothing for some seconds, or still names the old one: until then it stays in the list and is asked again.
+  function monLoad(want, tries) {
+    if (!want && monIn.busy) return;
+    monIn.at = Date.now();
+    api.json('/inputs', '', function (j) {
+      if (want ? monIn.want !== want : monIn.want) return;   // a newer switch, or one that is being checked
+      var m = want && find(j && j.monitors || [], function (x) { return x.id === want.id; }), there = m && !m.quiet && m.now === want.now;
+      if (want && !there && tries > 0) { setTimeout(function () { if (monIn.want === want) monLoad(want, tries - 1); }, 2000); return; }
+      monIn.want = null; monIn.at = Date.now();
+      if (j) { monIn.mons = j.monitors || []; monIn.silent = j.silent || 0; } else if (!monIn.mons) monIn.mons = [];
+      if (want && m && !m.quiet && !there) monIn.note = 'The monitor did not switch';
+      monPaint();
+    });
+  }
+  function monGo(m, i) {
+    if (monIn.busy) return; monIn.busy = m.id + '/' + i.id; monIn.note = ''; monIn.want = null; monPaint();
+    api.post('/inputs', { monitor: m.id, input: i.id }, function (s, t) {
+      var j = {}; try { j = JSON.parse(t); } catch (x) {}
+      monIn.busy = '';
+      if (!j.ok) { monIn.note = j.error === 'gone' ? 'This monitor is not connected now' : 'The monitor did not switch'; monPaint(); return; }
+      // What it shows now is asked again: some monitors accept the request and do nothing.
+      var want = monIn.want = { id: m.id, now: i.id }; each(monIn.mons || [], function (x) { if (x.id === m.id) x.now = i.id; }); monPaint();
+      setTimeout(function () { if (monIn.want === want) monLoad(want, 5); }, 2500);
+    });
+  }
+  function monView(box, note, still) {
+    var was = null;
+    function paint() {
+      var mons = monIn.mons, h = !mons ? '<div class="sdn">Asking the monitors…</div>' : !mons.length ? '<div class="sdn">No monitor answered.<br>Turn on DDC/CI in the monitor’s own menu. Some docks and adapters don’t pass it on: then connect the monitor directly.</div>' :
+        mons.map(function (m) { return '<div class="sds"><b>' + esc(m.name) + (m.quiet ? ' <i>doesn’t answer right now</i>' : '') + '</b><div>' + m.inputs.map(function (i) { return '<span class="press' + (i.id === m.now ? ' on' : '') + (monIn.busy === m.id + '/' + i.id ? ' wait' : '') + '">' + esc(i.name) + '</span>'; }).join('') + '</div></div>'; }).join('') +
+        (monIn.silent ? '<div class="inn">' + (monIn.silent === 1 ? 'One monitor doesn’t answer.' : monIn.silent + ' monitors don’t answer.') + '</div>' : '');
+      if (note) note.textContent = monIn.note;
+      if (h === was) return; was = h; box.innerHTML = h; if (still) return;
+      var spans = box.querySelectorAll('.sds span'), n = 0;
+      each(mons || [], function (m) { each(m.inputs, function (i) { (function (s) { tap(s, function () { if (i.id !== m.now) monGo(m, i); }); })(spans[n++]); }); });
+    }
+    monIn.views.push({ box: box, paint: paint }); paint();
+  }
+  W.inputs = function (e, s, ctx) {
+    e.innerHTML = '<div class="inh"><h3>Monitor Input</h3><span class="s"></span></div><div class="inb"></div>';
+    monView(q(e, '.inb'), q(e, '.s'), ctx.edit);
+    function look() { if (Date.now() - monIn.at > (monIn.mons && monIn.mons.length ? 60000 : 20000)) monLoad(); }   // someone may use the monitor's own buttons
+    look(); return { update: look };
+  };
+  Deck.prototype.inputSheet = function () {
+    var self = this, e = this.inEl;
+    function close() { var n = self.inEl; self.inEl = null; if (!n) return; n.className += ' bye'; setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 260); }
+    if (e) { close(); return; }
+    this.touched = Date.now(); monIn.note = '';
+    e = this.inEl = el('div', 'tms sd', '<div class="tmh"><b>Monitor Input</b><span class="tmt"></span><span class="tmc press" aria-label="Close">' + icon('<path d="M6 6l12 12M18 6 6 18"/>') + '</span></div><div class="inb"></div>');
+    each(['touchstart', 'touchmove', 'touchend', 'mousedown', 'wheel'], function (n) { e.addEventListener(n, function (v) { v.stopPropagation(); self.touched = Date.now(); }); });
+    tap(q(e, '.tmc'), close);
+    monView(q(e, '.inb'), q(e, '.tmt')); monLoad();
+    this.root.appendChild(e);
+  };
   Deck.prototype.soundSheet = function () {
     var self = this, e = this.sdEl, st = { devices: null, outputs: [], busy: '' };
     function close() { var n = self.sdEl; self.sdEl = null; if (!n) return; n.className += ' bye'; setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 260); }
@@ -3227,17 +3414,43 @@
     var isNew = !this.tm; this.tm = t;
     if (isNew) { this.touched = Date.now(); if (this.restMode) this.rest(null); this.status(); }
     if (this.tmAway === t.since) return;
+    var kindOf = (t.app || '') + (t.app ? (t.has || []).join() : '');
+    if (e && e.kindOf !== kindOf) { if (e.parentNode) e.parentNode.removeChild(e); e = this.tmEl = null; }   // another program's call
     function close() { var x = self.tmEl; self.tmEl = null; if (!x) return; x.className += ' bye'; setTimeout(function () { if (x.parentNode) x.parentNode.removeChild(x); }, 260); }
     if (!e) {
-      e = this.tmEl = el('div', 'tms', '<div class="tmh"><b>Teams meeting</b><span class="num tmt"></span><i class="tmc press" aria-label="Put away">' + icon(G.chevdown || '<path d="M5 9l7 7 7-7"/>') + '</i></div><div class="tmb"></div>');
+      e = this.tmEl = el('div', 'tms', '<div class="tmh"><b>' + (t.app ? esc(t.app) + ' call' : 'Teams meeting') + '</b><span class="tmn ell"></span><span class="num tmt"></span><i class="tmc press" aria-label="Put away">' + icon(G.chevdown || '<path d="M5 9l7 7 7-7"/>') + '</i></div><div class="tmb"></div>');
       each(['touchstart', 'touchmove', 'touchend', 'mousedown'], function (n) { e.addEventListener(n, function (x) { x.stopPropagation(); self.touched = Date.now(); }); });
-      each([['mic', 'Mic'], ['camera', 'Camera'], ['hand', 'Hand'], ['share', 'Sharing'], ['leave', 'Leave']], function (b) {
+      e.kindOf = kindOf;
+      each([['mic', 'Mic'], ['deaf', 'Sound'], ['camera', 'Camera'], ['hand', 'Hand'], ['share', 'Sharing'], ['channel', 'Channel'], ['leave', 'Leave']], function (b) {
+        if (t.app ? (t.has || []).indexOf(b[0]) < 0 : b[0] === 'deaf' || b[0] === 'channel') return;
         var n = el('div', 'tmk press k-' + b[0], '<span class="tmi"></span><b>' + b[1] + '</b><small></small>'); n.setAttribute('data-k', b[0]); lively(n);
         tap(n, function () { press(b[0], n); }); q(e, '.tmb').appendChild(n);
       });
       tap(q(e, '.tmc'), function () { self.tmAway = self.tm && self.tm.since; close(); self.status(); });
     }
+    function channels() {   // the voice channels of the server this call is on
+      var l = q(e, '.tml'); if (l) { l.parentNode.removeChild(l); e.className = e.className.replace(' list', ''); return; }
+      l = el('div', 'tml', '<div class="empty">Loading…</div>'); e.appendChild(l); e.className += ' list';
+      api.json('/channels', '', function (j) {
+        if (!l.parentNode) return;
+        l.innerHTML = j && j.ok && j.channels.length ? '' : '<div class="empty">No other channels</div>';
+        each((j && j.ok && j.channels) || [], function (c) {
+          var r = el('div', 'tmv' + (c.id === j.now ? ' on' : ''), '<span class="ell">' + esc(c.name) + '</span>' + (c.id === j.now ? '<small>You are here</small>' : '')), sy = 0, far = false; l.appendChild(r);
+          r.addEventListener('touchstart', function (x) { sy = x.touches[0].clientY; far = false; }); r.addEventListener('touchmove', function (x) { if (Math.abs(x.touches[0].clientY - sy) > 8) far = true; });
+          function go() {
+            if (far) return; if (c.id === j.now) { channels(); return; }
+            r.className += ' wait'; api.post('/channels', { id: c.id }, function (s, x) {
+              var a = {}; try { a = JSON.parse(x); } catch (z) {}
+              if (!a.ok) { r.className = 'tmv'; deckToast('Could not move there'); return; }
+              if (a.teams) { self.tm = a.teams; self.tmAt = Date.now(); } if (self.tmEl === e) { channels(); paint(); }
+            });
+          }
+          r.addEventListener('touchend', function (x) { x.preventDefault(); go(); }); r.addEventListener('click', go);
+        });
+      });
+    }
     function press(k, n) {
+      if (k === 'channel') { channels(); return; }
       if (k === 'share' && !self.tm.share) { deckToast('Start sharing on the Mac'); return; }
       // Leaving can't be undone: the second press within three seconds does it.
       if (k === 'leave' && !(e.sure > Date.now())) { e.sure = Date.now() + 3000; paint(); setTimeout(function () { if (self.tmEl === e) paint(); }, 3100); return; }
@@ -3245,18 +3458,19 @@
       api.post('/teams', { press: k }, function (s, x) {
         var j = {}; try { j = JSON.parse(x); } catch (z) {}
         n.className = n.className.replace(/ wait/g, '');
-        if (!j.ok) deckToast('Teams did not take it'); else if (k === 'leave') { self.tmAway = self.tm && self.tm.since; close(); } else if (j.teams) { self.tm = j.teams; self.tmAt = Date.now(); paint(); }
+        if (!j.ok) deckToast((t.app || 'Teams') + ' did not take it'); else if (k === 'leave') { self.tmAway = self.tm && self.tm.since; close(); } else if (j.teams) { self.tm = j.teams; self.tmAt = Date.now(); paint(); }
       });
     }
     function paint() {
       var t = self.tm || {}, sure = e.sure > Date.now();
       each(e.querySelectorAll('.tmk'), function (n) {
-        var k = n.getAttribute('data-k'), v = t[k], bad = k === 'leave' || (k === 'mic' || k === 'camera') && v === false, on = k === 'hand' && v || k === 'share' && v;
-        var g = k === 'mic' ? (v === false ? 'micoff' : 'mic') : k === 'camera' ? (v === false ? 'camoff' : 'cam') : k === 'hand' ? 'hand' : k === 'share' ? 'unshare' : 'hangup';
+        var k = n.getAttribute('data-k'), v = t[k], bad = k === 'leave' || (k === 'mic' || k === 'camera') && v === false || k === 'deaf' && v, on = k === 'hand' && v || k === 'share' && v;
+        var g = k === 'mic' ? (v === false ? 'micoff' : 'mic') : k === 'camera' ? (v === false ? 'camoff' : 'cam') : k === 'hand' ? 'hand' : k === 'share' ? 'unshare' : k === 'deaf' ? (v ? 'deaf' : 'headphones') : k === 'channel' ? 'channel' : 'hangup';
         var h = icon(G[g] || G.cam), i = q(n, '.tmi'); if (n.gl !== g) { n.gl = g; i.innerHTML = h; }
-        q(n, 'small').textContent = k === 'leave' ? (sure ? 'Press again' : 'Meeting') : k === 'mic' ? (v === undefined ? '' : v ? 'On' : 'Muted') : k === 'camera' ? (v === undefined ? '' : v ? 'On' : 'Off') : k === 'hand' ? (v ? 'Raised' : 'Down') : v ? 'Press to stop' : 'Off';
+        q(n, 'small').textContent = k === 'leave' ? (sure ? 'Press again' : t.app ? 'Call' : 'Meeting') : k === 'deaf' ? (v ? 'Deafened' : 'On') : k === 'channel' ? 'Move' : k === 'mic' ? (v === undefined ? '' : v ? 'On' : 'Muted') : k === 'camera' ? (v === undefined ? '' : v ? 'On' : 'Off') : k === 'hand' ? (v ? 'Raised' : 'Down') : v ? 'Press to stop' : 'Off';
         n.className = 'tmk press lively k-' + k + (bad ? ' bad' : '') + (on ? ' on' : '') + (k === 'share' && !v ? ' idle' : '') + (k === 'leave' && sure ? ' sure' : '') + (/ wait/.test(n.className) ? ' wait' : '');
       });
+      q(e, '.tmn').textContent = t.channel || '';
       q(e, '.tmt').textContent = t.since ? mmss((Date.now() + macTime.skew - t.since) / 1000) : '';
     }
     this.tmPaint = paint;
@@ -3272,6 +3486,7 @@
     if (this.tmEl && this.tmPaint) this.tmPaint();
     if (this.jnEl && this.jnPaint) this.jnPaint();
     if (this.sdEl && Date.now() - this.touched > 60000) this.soundSheet();
+    if (this.inEl && Date.now() - this.touched > 60000) this.inputSheet();
     if (this.tfEl || this.jnEl || this.tmEl || this.apEl || this.restMode || this.sleepEl || this.arranging || this.talkEl || this.waEl) return;
     if (Date.now() - (this.touched || (this.touched = Date.now())) > (this.isLocked ? Math.min(30000, REST_AFTER) : REST_AFTER)) this.rest('clock');
   };
@@ -3289,6 +3504,10 @@
       // The deck behind must not swipe or open menus.
       each(['touchstart', 'touchmove', 'touchend', 'mousedown'], function (t) { self.sleepEl.addEventListener(t, function (e) { e.stopPropagation(); }); });
       tap(this.sleepEl, function () { self.wake(); });
+      if (this.kind === 'phone' && PD.other && !this.opts.edit) {   // the other computer may well be awake
+        var o = el('div', 'zz-o', icon(PD.other.icon) + '<span>' + esc(PD.other.name) + '</span>');
+        onTap(o, function () { PD.other.run(); }); this.sleepEl.appendChild(o);
+      }
       this.waking = this.failed = false;
       this.root.appendChild(this.sleepEl);
     }
@@ -3390,6 +3609,8 @@
   PD.normalize = function (L) {
     var def = PD.defaultLayout(PD.launcher);
     each(['theme', 'wallpaper', 'accent', 'glass', 'notifications'], function (k) { if (L[k] === undefined) L[k] = def[k]; });
+    // Until now the iPhone always followed the music and stayed white, whatever was saved: the values nobody chose become just that.
+    if (!L.wallV) { L.wallV = 1; if (L.wallpaper === 'graphite') L.wallpaper = 'music'; if (L.accent === '#6D8A6C') L.accent = 'auto'; }
     for (var k in def.devices) {
       var d = L.devices[k];
       if (!d || !d.pages || !d.pages.length) { L.devices[k] = def.devices[k]; continue; }
@@ -3423,12 +3644,97 @@
       try { api.post('/clientlog', { dev: kind, msg: String(msg).slice(0, 300), at: (src || '').split('/').pop() + ':' + line + ':' + col, ua: navigator.userAgent.slice(0, 120) }); } catch (e) {}
     };
   };
+  // ---------------------------------------------------------------- the Windows PC, next to this Mac
+  // Its own Redeck draws its deck in a frame over this one. The Mac passes nothing on: the phone talks to the PC itself.
+  // The frame goes away with the button, so the PC only counts this phone as watching while it is.
+  PD.WINLOGO = '<path fill="currentColor" stroke="none" d="M3 5.1l7.6-1.1v7.5H3zM11.6 3.9L21 2.5v9H11.6zM3 12.5h7.6V20L3 18.9zM11.6 12.5H21v9l-9.4-1.4z"/>';
+  PD.windowsPC = function () {
+    var frame = null, sheet = null, watch = null, PORT = 8190;
+    function origin() { return 'https://' + store('win-host') + ':' + PORT; }
+    function tell(m) { if (frame) frame.contentWindow.postMessage(m, origin()); }
+    /** A name or address as typed → the host, or null. Only names and addresses of a home network. */
+    PD.winHost = function (v) {
+      v = String(v || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[:\/].*$/, '').replace(/\.$/, '');
+      if (/^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01])|169\.254)\.\d{1,3}\.\d{1,3}$/.test(v) || v === 'localhost') return v;
+      return /^[a-z0-9-]{1,63}(\.local)?$/.test(v) && !/^\d+$/.test(v) ? v.replace(/\.local$/, '') + '.local' : null;
+    };
+    function reach(cb) {   // also fails when this phone does not trust the PC's certificate yet
+      var over = false, end = function (ok) { if (!over) { over = true; cb(ok); } };
+      if (!root.fetch) { end(false); return; }
+      setTimeout(function () { end(false); }, 6000);
+      fetch(origin() + '/icon.svg', { mode: 'no-cors', cache: 'no-store' }).then(function () { end(true); }, function () { end(false); });
+    }
+    function shut() { if (sheet) { var a = document.activeElement; if (a && sheet.contains(a)) a.blur(); document.body.removeChild(sheet); sheet = null; } }
+    function show(html) {
+      shut(); sheet = el('div', 'pcs', '<div class="pcs-in">' + html + '</div>'); document.body.appendChild(sheet);
+      var x = q(sheet, '.pcs-x'); if (x) tap(x, shut);
+    }
+    function ask(bad) {
+      show('<h1>Your Windows PC</h1><p>In Redeck on the PC, choose <b>Add Phone</b>. Type the name shown there.</p>' +
+        '<input class="pcs-t" placeholder="my-pc.local" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"><p class="pcs-bad"></p>' +
+        '<div class="pcs-b"><span class="pcs-x">Cancel</span><span class="pcs-ok">Continue</span></div>');
+      var t = q(sheet, '.pcs-t'); t.value = store('win-host') || ''; q(sheet, '.pcs-bad').textContent = bad || '';
+      function ok() {
+        var h = PD.winHost(t.value); if (!h) { q(sheet, '.pcs-bad').textContent = 'That is not a name or address on your Wi-Fi.'; return; }
+        if (h !== store('win-host')) store('win-code', '');
+        store('win-host', h); open();
+      }
+      tap(q(sheet, '.pcs-ok'), ok); t.addEventListener('keydown', function (e) { if (e.keyCode === 13) ok(); });
+    }
+    function missing() {
+      show('<h1>Can’t open ' + esc(store('win-host')) + '</h1><p>Check that the PC is on, on the same Wi-Fi, and that Redeck runs on it.</p>' +
+        '<p><b>First time on this phone?</b> Point the Camera at the code on the PC and follow the steps there. Then come back here.</p>' +
+        '<div class="pcs-b"><span class="pcs-x">Close</span><span class="pcs-ch">Change name</span><span class="pcs-ok">Try again</span></div>');
+      tap(q(sheet, '.pcs-ch'), function () { ask(); }); tap(q(sheet, '.pcs-ok'), open);
+    }
+    function open() {
+      if (frame) return;
+      if (!store('win-host')) { ask(); return; }
+      show('<h1>Opening Windows…</h1><p class="pcs-bad"></p><div class="pcs-b"><span class="pcs-x">Cancel</span></div>');
+      var mine = sheet; tap(q(mine, '.pcs-x'), close);
+      reach(function (ok) {
+        if (sheet !== mine) return;   // cancelled meanwhile
+        if (!ok) { missing(); return; }
+        frame = el('iframe', 'pcs-f'); frame.setAttribute('title', 'Windows'); frame.setAttribute('allow', 'screen-wake-lock');
+        frame.src = origin() + '/' + (store('win-code') ? '#k=' + store('win-code') : '');
+        document.body.appendChild(frame);   // the sheet stays until the PC's page has something to show
+        setTimeout(function () { if (sheet === mine) q(mine, '.pcs-bad').textContent = 'Is the PC locked? Unlock it, and its deck appears here.'; }, 5000);
+        watch = setInterval(news, 1000);
+      });
+    }
+    function close() { shut(); if (!frame) return; clearInterval(watch); document.body.removeChild(frame); frame = null; PD.typingThere = false; PD.refit(); }
+    function news() { tell({ redeck: 'dot', on: !!(PD.current && PD.current.apEl) }); }   // Claude waits for an answer on the Mac
+    PD.onFit = function () { tell({ redeck: 'insets', insets: PD.safe }); };
+    root.addEventListener('message', function (e) {
+      if (!frame || e.source !== frame.contentWindow || e.origin !== origin() || !e.data) return;
+      var m = e.data;
+      if (m.redeck === 'ready') { PD.onFit(); news(); }
+      else if (m.redeck === 'shown') shut();
+      else if (m.redeck === 'back') close();
+      else if (m.redeck === 'code' && /^([\w-]{43})?$/.test(m.code)) store('win-code', m.code);
+      else if (m.redeck === 'typing') { PD.typingThere = !!m.on; if (!m.on) PD.refit(); }
+    });
+    PD.other = { name: 'Windows', icon: PD.WINLOGO, run: open };
+  };
+
+  // The phone's screen stays on while the deck shows. The browser drops this whenever the page is hidden, and may refuse it before the
+  // first touch, so it is asked for again. Without it (an old phone, or a page without encryption) Auto-Lock decides.
+  PD.stayOn = function () {
+    var lock = null, asking = false;
+    function ask() {
+      if (!navigator.wakeLock || document.hidden || asking || (lock && !lock.released)) return;
+      asking = true; navigator.wakeLock.request('screen').then(function (l) { asking = false; lock = l; l.addEventListener('release', function () { setTimeout(ask, 500); }); }, function () { asking = false; });
+    }
+    each(['touchend', 'click'], function (t) { document.addEventListener(t, ask, true); }); document.addEventListener('visibilitychange', ask);
+    setInterval(ask, 15000); ask();
+  };
+
   PD.boot = function (host) {
     var m = /k=([a-z0-9]+)/.exec(location.hash);
     api.token = m ? m[1] : store('token');
     if (m) store('token', api.token);
     var kind = PD.detect(), p = PROFILES[kind], deck = PD.current = new Deck(host, kind, {});
-    PD.reportErrors(kind);
+    PD.reportErrors(kind); PD.stayOn();
     if (kind === 'phone' && root.devicePixelRatio > 2) PD.iconPx = 246;
     each(['touchstart', 'mousedown'], function (t) { document.addEventListener(t, function () { deck.touched = Date.now(); deck.dim(false); }, true); });
     var saved = parseInt(store('page-' + kind) || '0', 10);
@@ -3441,11 +3747,20 @@
     // iPad: native pixels; a home-screen web app gets a viewport shorter than the screen, so use the screen.
     function fit() {
       var cs = root.getComputedStyle(safe), ins = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-      var iw = root.innerWidth, ih = root.innerHeight;
-      if (kind === 'tablet') {
-        var standalone = navigator.standalone || (root.matchMedia && matchMedia('(display-mode: standalone)').matches);
+      if (PD.insets) ins = { t: PD.insets.t, r: PD.insets.r, b: PD.insets.b, l: PD.insets.l };   // inside another deck's page the phone reports none
+      else PD.safe = ins;
+      var iw = root.innerWidth, ih = root.innerHeight, at = document.activeElement;
+      // The keyboard can make the page shorter. Redrawing then would close the field being typed in: wait until it is left.
+      if (iw === fit.w && at && /^(TEXTAREA|INPUT)$/.test(at.tagName) && deck.root.contains(at)) return;
+      fit.w = iw;
+      if (kind !== 'classic') {   // a phone, too: after the keyboard closes, iOS goes on reporting a shorter page, which left a black strip
+        var standalone = onHomeScreen();
         var screenH = iw > ih ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), gap = screenH - ih;
-        ih = standalone || (gap > 0 && gap <= 40) ? Math.max(ih, screenH) : ih;
+        ih = standalone || (kind === 'tablet' && gap > 0 && gap <= 40) ? Math.max(ih, screenH) : ih;
+        if (standalone) {
+          document.documentElement.style.height = document.body.style.height = ih + 'px';
+          root.scrollTo(0, 0);   // iOS moves the page up for the keyboard and may leave it there
+        }
       }
       var aw = iw - ins.l - ins.r, ah = ih - ins.t - ins.b, portrait = ah > aw;
       var W, H, s;
@@ -3463,9 +3778,19 @@
       r.style.left = ins.l + (aw - W * s) / 2 + 'px';
       r.style.top = ins.t + (ah - H * s) / 2 + 'px';
       if (deck.rotateEl) deck.rotateEl.style.display = portrait ? 'block' : 'none';
+      if (PD.onFit) PD.onFit();
     }
+    PD.refit = function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 400); setTimeout(settle, 900); };
+    if (kind === 'phone' && !PD.other && PD.windowsPC) PD.windowsPC();
     root.addEventListener('resize', function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 60); });
     root.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+    document.addEventListener('focusout', function () { PD.refit(); });   // once the keyboard is gone
+    function settle() {   // the deck never scrolls as a page, so any offset is one the keyboard left behind
+      var a = document.activeElement, v = root.visualViewport;
+      if (a && (/^(TEXTAREA|INPUT)$/.test(a.tagName) || (a.tagName === 'IFRAME' && PD.typingThere))) return;
+      if (root.pageYOffset || (v && v.offsetTop > 0 && v.scale === 1)) root.scrollTo(0, 0);
+    }
+    root.addEventListener('scroll', function () { clearTimeout(settle.t); settle.t = setTimeout(settle, 250); });
 
     if (navigator.getBattery) navigator.getBattery().then(function (b) {
       function upd() { PD.phoneBattery = { kind: kind === 'tablet' ? 'phone' : 'phone', name: 'This device', level: Math.round(b.level * 100), charging: b.charging }; }

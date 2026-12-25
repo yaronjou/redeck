@@ -1,0 +1,36 @@
+# Offers the newest finished Redeck.exe to installed copies, without a detour over anyone's computer. Runs only when started by hand:
+# platforms/windows/release.sh "What is new". It needs two things in this repository's settings:
+# the variable DOWNLOADS_REPO (owner/name of a public repository) and the secret DOWNLOADS_KEY, a token that can only write that one's contents.
+name: Publish for Windows
+on:
+  workflow_dispatch:
+    inputs:
+      news: { description: What is new, type: string, default: '' }
+      publish: { description: Publish (off = only check the key), type: boolean, default: false }
+permissions: { contents: read, actions: read }
+concurrency: { group: windows-release }
+env: { TO: '${{ vars.DOWNLOADS_REPO }}' }
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the key
+        env: { GH_TOKEN: '${{ secrets.DOWNLOADS_KEY }}' }
+        run: |
+          [ -n "$TO" ] || { echo "::error::The variable DOWNLOADS_REPO is not set"; exit 1; }
+          [ -n "$GH_TOKEN" ] || { echo "::error::DOWNLOADS_KEY is not in this repository's secrets"; exit 1; }
+          [ "$(gh api "repos/$TO" -q .permissions.push)" = true ] || { echo "::error::The key can't write to $TO"; exit 1; }
+          echo "The key works"
+      - name: Get the newest finished build
+        env: { GH_TOKEN: '${{ github.token }}', NEWS: '${{ inputs.news }}' }
+        run: |
+          read -r ID N <<< "$(gh run list -R "$GITHUB_REPOSITORY" -w 'Build for Windows' -b main -s success -L 1 --json databaseId,number -q '.[0]|"\(.databaseId) \(.number)"')"
+          gh run download "$ID" -R "$GITHUB_REPOSITORY" -n Redeck-Windows -D out
+          jq -nc --arg v "0.1.$N" --arg s "$(sha256sum out/Redeck.exe | cut -d' ' -f1)" --arg n "$NEWS" '{version: $v, sha256: $s, news: $n}' | tee out/version.json
+          echo "V=0.1.$N" >> "$GITHUB_ENV"
+      - name: Publish
+        if: inputs.publish
+        env: { GH_TOKEN: '${{ secrets.DOWNLOADS_KEY }}', NEWS: '${{ inputs.news }}' }
+        run: gh release create "v$V" -R "$TO" -t "Redeck $V" -n "$NEWS" out/Redeck.exe out/version.json
