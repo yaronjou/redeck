@@ -29,28 +29,30 @@ internal abstract class Dialog : Window
 /// <summary>The QR code a phone scans. The code changes by itself before it runs out.</summary>
 internal sealed class AddPhone : Dialog
 {
-    private readonly Server server; private readonly Border card = new() { Width = 300, Height = 300, CornerRadius = new(38), Background = Brushes.White, Padding = new(28) }; private readonly TextBlock title, text, note; private readonly DispatcherTimer renew = new() { Interval = TimeSpan.FromSeconds(100) };
+    private readonly Server server; private readonly Border card = new() { Width = 300, Height = 300, CornerRadius = new(38), Background = Brushes.White, Padding = new(28) }; private readonly TextBlock title, text, note, typed; private readonly DispatcherTimer renew = new() { Interval = TimeSpan.FromSeconds(100) };
 
     public AddPhone(Server s) : base("Redeck", 780, 440)
     {
         server = s; title = Say("Add a phone", 34, bold: true); text = Say("Point the phone’s camera at the code. The phone and this computer must be on the same Wi-Fi.", 18, Soft); text.Margin = new(0, 10, 0, 0);
         note = Say("If Windows asks about network access, choose Allow. Redeck answers only devices in your home.", 15, Soft); note.Margin = new(0, 18, 0, 0);
-        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Width = 320, Margin = new(52, 0, 0, 0), Children = { title, text, note } };
+        typed = Say("", 16); typed.Margin = new(0, 18, 0, 0);
+        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Width = 320, Margin = new(52, 0, 0, 0), Children = { title, text, typed, note } };
         Content = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { card, words } };
         renew.Tick += (_, _) => Draw(); renew.Start(); Closed += (_, _) => renew.Stop(); Draw();
     }
     private void Draw()
     {
-        if (Home.Address() is null) { title.Text = "No network"; text.Text = "Connect this computer to your home Wi-Fi. The code appears here by itself."; card.Child = null; renew.Interval = TimeSpan.FromSeconds(3); return; }
+        if (Home.Address() is null) { title.Text = "No network"; text.Text = "Connect this computer to your home Wi-Fi. The code appears here by itself."; card.Child = null; typed.Text = ""; renew.Interval = TimeSpan.FromSeconds(3); return; }
         renew.Interval = TimeSpan.FromSeconds(100); title.Text = "Add a phone"; text.Text = "Point the phone’s camera at the code. The phone and this computer must be on the same Wi-Fi.";
         using var g = new QRCodeGenerator(); using var d = g.CreateQrCode(server.Link(), QRCodeGenerator.ECCLevel.M); var m = d.ModuleMatrix; const int edge = 4; var n = m.Count - 2 * edge; var shape = new GeometryGroup { FillRule = FillRule.Nonzero };   // the library adds an empty edge of 4; the white card is that edge here
         for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (m[y + edge][x + edge]) shape.Children.Add(new RectangleGeometry(new Rect(x, y, 1.02, 1.02)));
+        var code = server.Phones.Typed; typed.Text = $"From the Mac’s deck, type:\n{Home.Names().LastOrDefault()}\n{code[..4]}-{code[4..]}";
         shape.Freeze(); card.Child = new Viewbox { Child = new System.Windows.Shapes.Path { Data = shape, Fill = Brushes.Black, Width = n, Height = n } };
     }
     public void Paired(string? name)
     {
         if (name is null || server.Phones.Open) return;   // a phone was removed, not added
-        renew.Stop(); title.Text = $"{name} is connected"; text.Text = "On the phone, open the browser’s share or menu button and choose Add to Home Screen. The deck then fills the screen."; note.Text = ""; card.Background = Card;
+        renew.Stop(); title.Text = $"{name} is connected"; text.Text = "On the phone, open the browser’s share or menu button and choose Add to Home Screen. The deck then fills the screen."; note.Text = ""; typed.Text = ""; card.Background = Card;
         card.Child = new Viewbox { Margin = new(46), Child = new System.Windows.Shapes.Path { Data = Geometry.Parse("M4,13 L10,19 L21,6"), Stroke = Good, StrokeThickness = 2.4, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Width = 25, Height = 25 } };
     }
 }

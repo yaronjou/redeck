@@ -1,6 +1,6 @@
 // The reference host: protocol v1 over TLS with invented data (data.mjs). It controls nothing.
 // The conformance tests run against it, and against every real host.
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -9,6 +9,7 @@ import { certificate, profile as iosProfile } from './cert.mjs';
 import { computer, ART } from './data.mjs';
 
 const V1 = JSON.parse(fs.readFileSync(new URL('../protocol/v1.json', import.meta.url), 'utf8'));
+const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // for the code a person types: nothing that looks like something else
 const sha = s => createHash('sha256').update(s).digest();
 const same = (a, b) => a.length === b.length && timingSafeEqual(a, b);
 
@@ -43,13 +44,13 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
   let pairing = null;
 
   function openPairing(seconds = V1.limits.pairSeconds) {
-    pairing = { secret: randomBytes(16).toString('base64url'), until: Date.now() + seconds * 1000, tries: 0 };
+    pairing = { secret: randomBytes(16).toString('base64url'), typed: Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join(''), until: Date.now() + seconds * 1000, tries: 0 };
     return pairing.secret;
   }
   const pairingOpen = () => !!pairing && Date.now() < pairing.until;
   function phoneFor(req) {
-    // Pictures in a page can't carry the header, so for them alone the cookie counts.
-    const t = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '') || (/^GET \/v1\/(icon|artwork)(\?|$)/.test(`${req.method} ${req.url}`) && /(?:^|; )redeck=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')); if (!t) return null;
+    // Pictures in a page can't carry the header, so for them alone the cookie counts, or the code in the address.
+    const t = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '') || (/^GET \/v1\/(icon|artwork)(\?|$)/.test(`${req.method} ${req.url}`) && (/(?:^|; )redeck=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '') || /[?&]k=([\w-]{43})(?:&|$)/.exec(req.url))); if (!t) return null;
     const h = sha(t[1]); return saved.phones.find(p => same(Buffer.from(p.hash, 'hex'), h)) || null;
   }
 
@@ -90,7 +91,7 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
 
   function pair(req, res, b) {
     if (!pairingOpen()) { pairing = null; return fail(res, 403, 'closed', 'Choose Add Phone on the computer'); }
-    if (!same(sha(b.secret), sha(pairing.secret))) { if (++pairing.tries >= V1.limits.pairAttempts) pairing = null; return fail(res, 403, 'wrong-code', 'The code does not match'); }
+    if (!same(sha(b.secret), sha(pairing.secret)) && !same(sha(b.secret), sha(pairing.typed))) { if (++pairing.tries >= V1.limits.pairAttempts) pairing = null; return fail(res, 403, 'wrong-code', 'The code does not match'); }
     pairing = null;   // a code works once
     const token = randomBytes(32).toString('base64url'), phone = { id: randomBytes(8).toString('hex'), name: b.name.slice(0, 60), model: (b.model || '').slice(0, 60), hash: sha(token).toString('hex'), since: Date.now() };
     saved.phones.push(phone); keep();
@@ -154,7 +155,7 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
   for (const s of [server, plain]) s.on('connection', c => { if (!isHome(c.remoteAddress)) c.destroy(); });
 
   return {
-    computer: pc, server, plain, ca: tls.ca, id: saved.id, openPairing,
+    computer: pc, server, plain, ca: tls.ca, id: saved.id, openPairing, typed: () => pairing?.typed,
     /** What the code on the computer's screen holds. The secret is after #, so it is not sent until the connection is encrypted. */
     link: (host, port) => `http://${host}:${port + 1}/setup#pair=${openPairing()}`,
   };

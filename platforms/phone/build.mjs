@@ -1,9 +1,9 @@
 // node phone/build.mjs [--sync]: makes phone/dist, the interface every phone version carries.
-// core/ is an unchanged copy of the deck renderer (MIT). --sync copies it again from OldPhoneDeck. All differences are here
+// core/ is an unchanged copy of the deck renderer (MIT). --sync copies it again from deck/, the Mac's version. All differences are here
 // or in src/, so a newer core drops in; a patch that no longer fits stops the build.
 import fs from 'node:fs';
 const at = p => new URL(p, import.meta.url), read = p => fs.readFileSync(at(p), 'utf8');
-if (process.argv.includes('--sync')) for (const f of ['deck.js', 'deck.css']) fs.copyFileSync(at('../../OldPhoneDeck/Sources/phonedeck/web/' + f), at('core/' + f));
+if (process.argv.includes('--sync')) for (const f of ['deck.js', 'deck.css']) fs.copyFileSync(at('../../deck/Sources/redeck/web/' + f), at('core/' + f));
 
 let js = read('core/deck.js');
 const patches = [
@@ -16,8 +16,8 @@ const patches = [
   ["'The Mac stays on'], rest: ['Screen Off', 'This iPhone']", "'It stays on'], rest: ['Screen Off', 'This phone']"],
   ["'Mac asleep · tap to wake'", "'Asleep · tap to wake'"],
   ["The Mac did not switch", "The computer did not switch"],
-  ["'Allow PhoneDeck in Privacy & Security → Accessibility'", "'Allow it on the computer first'"],
-  ["Allow PhoneDeck in Privacy &amp; Security", "Set it up in Redeck on the computer"],
+  ["'Allow Redeck in Privacy & Security → Accessibility'", "'Allow it on the computer first'"],
+  ["Allow Redeck in Privacy &amp; Security", "Set it up in Redeck on the computer"],
 ];
 for (const [a, b] of patches) { if (js.split(a).length !== 2) throw new Error('The core changed, check this patch: ' + a); js = js.replace(a, b); }
 js = js.replace(/\b(the|your|this|on) Mac\b/g, (_, w) => w === 'on' ? 'on the computer' : w + ' computer').replace(/\bYour Mac\b/g, 'Your computer');

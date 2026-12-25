@@ -2028,10 +2028,16 @@
   // ---------- the glass bar
   Deck.prototype.bar = function (hdr, tabs) {
     var self = this, n = this.device().pages.length, w = 50 * (n - 1) + 108 + 8, b = el('div', 'gl pbar', '<i class="lens"></i><span class="pill"></span>');
-    b.appendChild(tabs); px(b, { width: w, left: (this.W - w) / 2 });
-    q(b, '.lens').style.backgroundPosition = -(this.W - w) / 2 + 'px ' + -(this.H - 64) + 'px';
+    var other = this.opts.edit ? null : PD.other, left = (this.W - w - (other ? 82 : 0)) / 2;   // the bar and the button for the other computer sit in the middle together
+    b.appendChild(tabs); px(b, { width: w, left: left });
+    q(b, '.lens').style.backgroundPosition = -left + 'px ' + -(this.H - 64) + 'px';
     hdr.appendChild(b); this.barEl = b;
-    this.root.style.setProperty('--ww', this.W + 'px'); this.root.style.setProperty('--bx', (this.W - w) / 2 + 10 - this.geo.pad + 'px');
+    this.root.style.setProperty('--ww', this.W + 'px'); this.root.style.setProperty('--bx', left + 10 - this.geo.pad + 'px');
+    if (other) {
+      var o = el('div', 'gl pother' + (other.dot ? ' dot' : ''), '<i class="lens"></i>' + icon(other.icon) + '<span>' + esc(other.name) + '</span>');
+      px(o, { left: left + w + 10 }); q(o, '.lens').style.backgroundPosition = -(left + w + 10) + 'px ' + -(this.H - 64) + 'px';
+      o.setAttribute('role', 'button'); o.setAttribute('aria-label', 'Show ' + other.name); lively(o); tap(o, function () { other.run(); }); hdr.appendChild(o);
+    }
     if (this.opts.edit) return;
     function at(e) {   // slide a finger along the bar to change pages
       var x = (e.touches[0].clientX - b.getBoundingClientRect().left) / (self.scale || 1), p = self.page, i = x - 4 < p * 50 ? Math.floor((x - 4) / 50) : x - 4 < p * 50 + 108 ? p : Math.floor((x - 62) / 50);
@@ -3299,6 +3305,10 @@
       // The deck behind must not swipe or open menus.
       each(['touchstart', 'touchmove', 'touchend', 'mousedown'], function (t) { self.sleepEl.addEventListener(t, function (e) { e.stopPropagation(); }); });
       tap(this.sleepEl, function () { self.wake(); });
+      if (this.kind === 'phone' && PD.other && !this.opts.edit) {   // the other computer may well be awake
+        var o = el('div', 'zz-o', icon(PD.other.icon) + '<span>' + esc(PD.other.name) + '</span>');
+        onTap(o, function () { PD.other.run(); }); this.sleepEl.appendChild(o);
+      }
       this.waking = this.failed = false;
       this.root.appendChild(this.sleepEl);
     }
@@ -3433,6 +3443,79 @@
       try { api.post('/clientlog', { dev: kind, msg: String(msg).slice(0, 300), at: (src || '').split('/').pop() + ':' + line + ':' + col, ua: navigator.userAgent.slice(0, 120) }); } catch (e) {}
     };
   };
+  // ---------------------------------------------------------------- the Windows PC, next to this Mac
+  // Its own Redeck draws its deck in a frame over this one. The Mac passes nothing on: the phone talks to the PC itself.
+  // The frame goes away with the button, so the PC only counts this phone as watching while it is.
+  PD.WINLOGO = '<path fill="currentColor" stroke="none" d="M3 5.1l7.6-1.1v7.5H3zM11.6 3.9L21 2.5v9H11.6zM3 12.5h7.6V20L3 18.9zM11.6 12.5H21v9l-9.4-1.4z"/>';
+  PD.windowsPC = function () {
+    var frame = null, sheet = null, watch = null, PORT = 8190;
+    function origin() { return 'https://' + store('win-host') + ':' + PORT; }
+    function tell(m) { if (frame) frame.contentWindow.postMessage(m, origin()); }
+    /** A name or address as typed → the host, or null. Only names and addresses of a home network. */
+    PD.winHost = function (v) {
+      v = String(v || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[:\/].*$/, '').replace(/\.$/, '');
+      if (/^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01])|169\.254)\.\d{1,3}\.\d{1,3}$/.test(v) || v === 'localhost') return v;
+      return /^[a-z0-9-]{1,63}(\.local)?$/.test(v) && !/^\d+$/.test(v) ? v.replace(/\.local$/, '') + '.local' : null;
+    };
+    function reach(cb) {   // also fails when this phone does not trust the PC's certificate yet
+      var over = false, end = function (ok) { if (!over) { over = true; cb(ok); } };
+      if (!root.fetch) { end(false); return; }
+      setTimeout(function () { end(false); }, 6000);
+      fetch(origin() + '/icon.svg', { mode: 'no-cors', cache: 'no-store' }).then(function () { end(true); }, function () { end(false); });
+    }
+    function shut() { if (sheet) { var a = document.activeElement; if (a && sheet.contains(a)) a.blur(); document.body.removeChild(sheet); sheet = null; } }
+    function show(html) {
+      shut(); sheet = el('div', 'pcs', '<div class="pcs-in">' + html + '</div>'); document.body.appendChild(sheet);
+      var x = q(sheet, '.pcs-x'); if (x) tap(x, shut);
+    }
+    function ask(bad) {
+      show('<h1>Your Windows PC</h1><p>In Redeck on the PC, choose <b>Add Phone</b>. Type the name shown there.</p>' +
+        '<input class="pcs-t" placeholder="my-pc.local" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"><p class="pcs-bad"></p>' +
+        '<div class="pcs-b"><span class="pcs-x">Cancel</span><span class="pcs-ok">Continue</span></div>');
+      var t = q(sheet, '.pcs-t'); t.value = store('win-host') || ''; q(sheet, '.pcs-bad').textContent = bad || '';
+      function ok() {
+        var h = PD.winHost(t.value); if (!h) { q(sheet, '.pcs-bad').textContent = 'That is not a name or address on your Wi-Fi.'; return; }
+        if (h !== store('win-host')) store('win-code', '');
+        store('win-host', h); open();
+      }
+      tap(q(sheet, '.pcs-ok'), ok); t.addEventListener('keydown', function (e) { if (e.keyCode === 13) ok(); });
+    }
+    function missing() {
+      show('<h1>Can’t open ' + esc(store('win-host')) + '</h1><p>Check that the PC is on, on the same Wi-Fi, and that Redeck runs on it.</p>' +
+        '<p><b>First time on this phone?</b> Point the Camera at the code on the PC and follow the steps there. Then come back here.</p>' +
+        '<div class="pcs-b"><span class="pcs-x">Close</span><span class="pcs-ch">Change name</span><span class="pcs-ok">Try again</span></div>');
+      tap(q(sheet, '.pcs-ch'), function () { ask(); }); tap(q(sheet, '.pcs-ok'), open);
+    }
+    function open() {
+      if (frame) return;
+      if (!store('win-host')) { ask(); return; }
+      show('<h1>Opening Windows…</h1><p class="pcs-bad"></p><div class="pcs-b"><span class="pcs-x">Cancel</span></div>');
+      var mine = sheet; tap(q(mine, '.pcs-x'), close);
+      reach(function (ok) {
+        if (sheet !== mine) return;   // cancelled meanwhile
+        if (!ok) { missing(); return; }
+        frame = el('iframe', 'pcs-f'); frame.setAttribute('title', 'Windows'); frame.setAttribute('allow', 'screen-wake-lock');
+        frame.src = origin() + '/' + (store('win-code') ? '#k=' + store('win-code') : '');
+        document.body.appendChild(frame);   // the sheet stays until the PC's page has something to show
+        setTimeout(function () { if (sheet === mine) q(mine, '.pcs-bad').textContent = 'Is the PC locked? Unlock it, and its deck appears here.'; }, 5000);
+        watch = setInterval(news, 1000);
+      });
+    }
+    function close() { shut(); if (!frame) return; clearInterval(watch); document.body.removeChild(frame); frame = null; PD.typingThere = false; PD.refit(); }
+    function news() { tell({ redeck: 'dot', on: !!(PD.current && PD.current.apEl) }); }   // Claude waits for an answer on the Mac
+    PD.onFit = function () { tell({ redeck: 'insets', insets: PD.safe }); };
+    root.addEventListener('message', function (e) {
+      if (!frame || e.source !== frame.contentWindow || e.origin !== origin() || !e.data) return;
+      var m = e.data;
+      if (m.redeck === 'ready') { PD.onFit(); news(); }
+      else if (m.redeck === 'shown') shut();
+      else if (m.redeck === 'back') close();
+      else if (m.redeck === 'code' && /^([\w-]{43})?$/.test(m.code)) store('win-code', m.code);
+      else if (m.redeck === 'typing') { PD.typingThere = !!m.on; if (!m.on) PD.refit(); }
+    });
+    PD.other = { name: 'Windows', icon: PD.WINLOGO, run: open };
+  };
+
   PD.boot = function (host) {
     var m = /k=([a-z0-9]+)/.exec(location.hash);
     api.token = m ? m[1] : store('token');
@@ -3451,6 +3534,8 @@
     // iPad: native pixels; a home-screen web app gets a viewport shorter than the screen, so use the screen.
     function fit() {
       var cs = root.getComputedStyle(safe), ins = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+      if (PD.insets) ins = { t: PD.insets.t, r: PD.insets.r, b: PD.insets.b, l: PD.insets.l };   // inside another deck's page the phone reports none
+      else PD.safe = ins;
       var iw = root.innerWidth, ih = root.innerHeight, at = document.activeElement;
       // The keyboard can make the page shorter. Redrawing then would close the field being typed in: wait until it is left.
       if (iw === fit.w && at && /^(TEXTAREA|INPUT)$/.test(at.tagName) && deck.root.contains(at)) return;
@@ -3480,13 +3565,16 @@
       r.style.left = ins.l + (aw - W * s) / 2 + 'px';
       r.style.top = ins.t + (ah - H * s) / 2 + 'px';
       if (deck.rotateEl) deck.rotateEl.style.display = portrait ? 'block' : 'none';
+      if (PD.onFit) PD.onFit();
     }
+    PD.refit = function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 400); setTimeout(settle, 900); };
+    if (kind === 'phone' && !PD.other && PD.windowsPC) PD.windowsPC();
     root.addEventListener('resize', function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 60); });
     root.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
-    document.addEventListener('focusout', function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 400); setTimeout(settle, 900); });   // once the keyboard is gone
+    document.addEventListener('focusout', function () { PD.refit(); });   // once the keyboard is gone
     function settle() {   // the deck never scrolls as a page, so any offset is one the keyboard left behind
       var a = document.activeElement, v = root.visualViewport;
-      if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
+      if (a && (/^(TEXTAREA|INPUT)$/.test(a.tagName) || (a.tagName === 'IFRAME' && PD.typingThere))) return;
       if (root.pageYOffset || (v && v.offsetTop > 0 && v.scale === 1)) root.scrollTo(0, 0);
     }
     root.addEventListener('scroll', function () { clearTimeout(settle.t); settle.t = setTimeout(settle, 250); });

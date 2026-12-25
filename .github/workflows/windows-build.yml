@@ -1,0 +1,24 @@
+# Makes Redeck.exe for the Windows PC. Download it from the run's page (Actions › Build for Windows › the newest run › Redeck-Windows).
+name: Build for Windows
+on:
+  workflow_dispatch: {}
+  push: { branches: [main], paths: ['platforms/**', '.github/workflows/windows-build.yml'] }
+permissions: { contents: read }
+concurrency: { group: windows-build, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults: { run: { shell: bash, working-directory: platforms } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - name: Tests without Windows parts
+        run: windows/build.sh test
+      - name: Build Redeck.exe
+        run: windows/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Redeck-Windows, path: platforms/windows/build/Redeck.exe, if-no-files-found: error, retention-days: 30 }

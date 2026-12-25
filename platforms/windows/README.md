@@ -29,6 +29,16 @@ Needs Node 24+ and the .NET 10 SDK. Works on a Mac, on Linux and in Git Bash on 
 Settings are in `%LOCALAPPDATA%\Redeck`. The certificate key and the calendar address are encrypted for the Windows account.
 Redeck listens on ports 8190 (encrypted) and 8191 (setup page and certificate), for private addresses only. It goes to the internet only for the calendar address, if the user sets one.
 
+## Next to a Mac
+
+The Mac's deck on the phone has a **Windows** button after its pages, and the PC's deck has a **Mac** button there.
+
+1. In Redeck on the PC, choose Add Phone. Point the phone's Camera at the code and follow the steps once, so the phone trusts this PC.
+2. In the Mac's deck, press **Windows**. Type the PC's name, then the 8-character code. Both are in the Add Phone window.
+
+The phone talks to each computer directly. The Mac has to be on, because its deck holds the button.
+`phone/core` is a copy of the Mac's deck: after changing `deck/Sources/redeck/web`, run `node phone/build.mjs --sync`.
+
 ## First try on Windows
 
 1. Copy `Redeck.exe` to the computer. Windows warns about an unknown publisher: More info, Run anyway.

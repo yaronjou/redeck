@@ -1,4 +1,4 @@
-/* PhoneDeck deck renderer, shared by every device and by the Mac's Command Center preview.
+/* Redeck deck renderer, shared by every device and by the Mac's Command Center preview.
    MUST stay ES5 (the iPhone 4S runs iOS 9 Safari): no let/const, arrows, template strings,
    for-of, Array#find/includes, Element#closest or NodeList#forEach.
 
@@ -228,7 +228,7 @@
   PD.iconSvg = function (i) { var n = PD.iconName(i); return n ? '<svg' + SVG_ATTR + ' class="gly">' + G[n] + '</svg>' : ''; };
   PD.GLYPHS = G;
 
-  // Action keys (Stream Deck style). state: reads the on/off look from the Mac's data.
+  // Action keys (large square keys). state: reads the on/off look from the Mac's data.
   PD.ACTIONS = {
     dark:       { label: 'Dark Mode', g: 'dark', state: function (c) { return c.dark; } },
     awake:      { label: 'Keep Awake', g: 'cup', state: function (c) { return c.awake; } },
@@ -455,7 +455,7 @@
   function launch(path, name) { api.post('/launch', { path: path }, function (s) { deckToast(s === 200 ? 'Opening ' + (name || 'app') : 'Launch failed'); }); }
   function tile(cmd, done) {
     control(cmd, undefined, function (j) {
-      deckToast(j.ok ? done : j.error === 'accessibility' ? 'Allow PhoneDeck in Privacy & Security → Accessibility' : 'The front app has no window to arrange');
+      deckToast(j.ok ? done : j.error === 'accessibility' ? 'Allow Redeck in Privacy & Security → Accessibility' : 'The front app has no window to arrange');
     });
   }
   var ctl = function () { return (PD.data.controls) || {}; };
@@ -465,7 +465,7 @@
       case 'dark': c.dark = !c.dark; control('dark'); deckToast(c.dark ? 'Dark mode on' : 'Dark mode off'); break;
       case 'awake': c.awake = !c.awake; control('awake'); deckToast(c.awake ? 'Mac stays awake' : 'Normal sleep'); break;
       case 'micmute': c.micMuted = !c.micMuted; control('micmute'); deckToast(c.micMuted ? 'Mac microphone muted' : 'Mac microphone on'); break;
-      case 'focus': control('focus', undefined, function (j) { deckToast(j.ok ? 'Focus toggled' : 'Create the “PhoneDeck Focus” shortcut on the Mac'); }); break;
+      case 'focus': control('focus', undefined, function (j) { deckToast(j.ok ? 'Focus toggled' : 'Create the “Redeck Focus” shortcut on the Mac'); }); break;
       case 'leftright': tile('leftright', 'Windows arranged left & right'); break;
       case 'fill': tile('fill', 'Window filled'); break;
       case 'playpause': case 'next': case 'prev': media(name === 'prev' ? 'previous' : name); break;
@@ -626,7 +626,7 @@
   function batteryList(d) {
     var chips = [];
     each(d.batteries || [], function (b) {
-      if (b.kind === 'laptop') return;   // the Mac running PhoneDeck is left out
+      if (b.kind === 'laptop') return;   // the Mac running Redeck is left out
       chips.push(b);
       if (b['case'] !== undefined) chips.push({ kind: 'case', level: b['case'], name: (b.name || '') + ' case' });
     });
@@ -698,7 +698,7 @@
     if (small) list.style.cssText = 'display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center';
     return { update: function (d) {
       var a = d.agenda || {};
-      if (a.status === 'denied') { list.innerHTML = '<div class="empty">Allow Calendar for PhoneDeck in Privacy &amp; Security.</div>'; return; }
+      if (a.status === 'denied') { list.innerHTML = '<div class="empty">Allow Calendar for Redeck in Privacy &amp; Security.</div>'; return; }
       if (a.status !== 'ok') return;
       var evs = (a.events || []).slice(0, n), now = Date.now() + macTime.skew, today = PD.macDate().toDateString();
       var k = JSON.stringify(evs) + Math.floor(now / 60000); if (k === key) return; key = k;
@@ -927,7 +927,7 @@
       var notes = d.notes || {}, items = (notes.items || []).slice(0, n), k = JSON.stringify(items) + notes.access + Math.floor(Date.now() / 60000);
       if (k === key) return; key = k;
       if (!items.length) {
-        list.innerHTML = '<div class="empty">' + (notes.access === 'denied' ? 'Only badges for now: give PhoneDeck Full Disk Access to see messages.' : 'No notifications') + '</div>';
+        list.innerHTML = '<div class="empty">' + (notes.access === 'denied' ? 'Only badges for now: give Redeck Full Disk Access to see messages.' : 'No notifications') + '</div>';
         return;
       }
       list.innerHTML = items.map(function (it) {
@@ -944,8 +944,8 @@
     if (!PD.modern || ctx.edit || !root.isSecureContext) {
       e.innerHTML = ctx.edit || !PD.modern
         ? '<div class="setup"><b>Camera &amp; Mic</b><br>' + (ctx.edit ? 'Live on the device: stream this phone’s camera and mic to the Mac.' : 'Needs a newer iPhone or iPad.') + '</div>'
-        : '<div class="setup"><b>One-time setup for camera &amp; mic</b><br>1. <a href="/phonedeck.mobileconfig">Download the PhoneDeck profile</a> and install it in Settings.<br>' +
-          '2. Settings → General → About → Certificate Trust Settings → turn on PhoneDeck CA.<br>3. Open the <a href="' + esc(PD.media.secureUrl()) + '">secure deck</a> and add it to the Home Screen.</div>';
+        : '<div class="setup"><b>One-time setup for camera &amp; mic</b><br>1. <a href="/redeck.mobileconfig">Download the Redeck profile</a> and install it in Settings.<br>' +
+          '2. Settings → General → About → Certificate Trust Settings → turn on Redeck CA.<br>3. Open the <a href="' + esc(PD.media.secureUrl()) + '">secure deck</a> and add it to the Home Screen.</div>';
       return { update: function () {} };
     }
     e.innerHTML = '<div class="vbox"></div><div class="off">Camera off</div><span class="live">LIVE</span><div class="cbtns">' +
@@ -992,7 +992,7 @@
     function stream() {
       var w = st(), front = !ctx.edit && deck.page === page && !document.hidden;
       if (!front || !w.camera || !w.cameraLive) { stop(); return; }
-      // Reconnect after PhoneDeck restarted, or after this device slept (timers stop and the connection dies).
+      // Reconnect after Redeck restarted, or after this device slept (timers stop and the connection dies).
       if (!on || run !== w.run || Date.now() - beat > 5000) { run = w.run; start(); }
       beat = Date.now();
     }
@@ -1226,7 +1226,7 @@
       api.post('/note/ink', { image: data }, function (st, t) {
         busy = false; e.className = e.className.replace(/ busy/g, '');
         var j = {}; try { j = JSON.parse(t); } catch (x) {}
-        if (st !== 200 || !j.ok) { deckToast('Could not save: allow PhoneDeck to control Notes on the Mac'); return; }
+        if (st !== 200 || !j.ok) { deckToast('Could not save: allow Redeck to control Notes on the Mac'); return; }
         strokes.length = 0; delete PD.inkDrafts[ctx.key]; redraw();
         var first = (j.text || '').split('\n')[0];
         deckToast(first ? 'Saved to Notes: “' + (first.length > 28 ? first.slice(0, 28) + '…' : first) + '”' : 'Saved to Notes (no text recognized)');
@@ -1262,7 +1262,7 @@
     function paint(j) {
       var chats = (j.chats || []).slice(0, n);
       if (j.access === 'denied' || j.access === 'missing') {
-        list.innerHTML = '<div class="empty">' + (j.access === 'missing' ? 'WhatsApp for Mac isn’t set up on this Mac.' : 'Allow PhoneDeck to read WhatsApp: give it Full Disk Access on the Mac.') + '</div>';
+        list.innerHTML = '<div class="empty">' + (j.access === 'missing' ? 'WhatsApp for Mac isn’t set up on this Mac.' : 'Allow Redeck to read WhatsApp: give it Full Disk Access on the Mac.') + '</div>';
         return;
       }
       var k = JSON.stringify(chats); if (k === key) return; key = k;
@@ -1924,7 +1924,7 @@
     }
     function paint(d) {
       var a = d.agenda || {}; if (ctx.edit && !a.status) a = { status: 'ok', events: [{ title: 'Design review', start: Date.now() + 28 * 6e4, end: Date.now() + 73 * 6e4, color: '#0091FF' }] };
-      if (a.status === 'denied') { hero.innerHTML = '<div class="grow"><b class="t">Calendar is off</b><span class="s">Allow PhoneDeck in Privacy &amp; Security</span></div>'; return; }
+      if (a.status === 'denied') { hero.innerHTML = '<div class="grow"><b class="t">Calendar is off</b><span class="s">Allow Redeck in Privacy &amp; Security</span></div>'; return; }
       if (a.status !== 'ok') return;
       var now = Date.now() + macTime.skew, day = PD.macDate().toDateString(), k = JSON.stringify(a.events) + Math.floor(now / 60000) + day; if (k === key) return; key = k;
       var t = [], ta = [], m = [], ma = [], next = null;
@@ -2028,10 +2028,16 @@
   // ---------- the glass bar
   Deck.prototype.bar = function (hdr, tabs) {
     var self = this, n = this.device().pages.length, w = 50 * (n - 1) + 108 + 8, b = el('div', 'gl pbar', '<i class="lens"></i><span class="pill"></span>');
-    b.appendChild(tabs); px(b, { width: w, left: (this.W - w) / 2 });
-    q(b, '.lens').style.backgroundPosition = -(this.W - w) / 2 + 'px ' + -(this.H - 64) + 'px';
+    var other = this.opts.edit ? null : PD.other, left = (this.W - w - (other ? 82 : 0)) / 2;   // the bar and the button for the other computer sit in the middle together
+    b.appendChild(tabs); px(b, { width: w, left: left });
+    q(b, '.lens').style.backgroundPosition = -left + 'px ' + -(this.H - 64) + 'px';
     hdr.appendChild(b); this.barEl = b;
-    this.root.style.setProperty('--ww', this.W + 'px'); this.root.style.setProperty('--bx', (this.W - w) / 2 + 10 - this.geo.pad + 'px');
+    this.root.style.setProperty('--ww', this.W + 'px'); this.root.style.setProperty('--bx', left + 10 - this.geo.pad + 'px');
+    if (other) {
+      var o = el('div', 'gl pother' + (other.dot ? ' dot' : ''), '<i class="lens"></i>' + icon(other.icon) + '<span>' + esc(other.name) + '</span>');
+      px(o, { left: left + w + 10 }); q(o, '.lens').style.backgroundPosition = -(left + w + 10) + 'px ' + -(this.H - 64) + 'px';
+      o.setAttribute('role', 'button'); o.setAttribute('aria-label', 'Show ' + other.name); lively(o); tap(o, function () { other.run(); }); hdr.appendChild(o);
+    }
     if (this.opts.edit) return;
     function at(e) {   // slide a finger along the bar to change pages
       var x = (e.touches[0].clientX - b.getBoundingClientRect().left) / (self.scale || 1), p = self.page, i = x - 4 < p * 50 ? Math.floor((x - 4) / 50) : x - 4 < p * 50 + 108 ? p : Math.floor((x - 62) / 50);
@@ -2105,6 +2111,10 @@
   };
 
   Deck.prototype.render = function () {
+    this.draw();
+    if (this.talkEl) { this.root.appendChild(this.talkScrim); this.root.appendChild(this.talkEl); }   // drawing empties the page: keep an open sheet
+  };
+  Deck.prototype.draw = function () {
     var self = this, p = this.p, dev = this.device(), r = this.root, g = this.geo = this.geometry();
     this.theme();
     px(r, { width: this.W, height: this.H });
@@ -2601,21 +2611,23 @@
   // elsewhere the sheet takes typed or keyboard-dictated text. The first message starts a new chat,
   // anything within 5 minutes continues it.
   PD.talkAt = 0;
+  // On the Home Screen, Safari offers speech recognition that starts and then never answers: type or dictate there.
+  function onHomeScreen() { return !!navigator.standalone || !!(root.matchMedia && matchMedia('(display-mode: standalone)').matches); }
   Deck.prototype.talk = function (mode) {
     // The 4S has no speech recognition of its own: the Mac listens through its microphone instead.
     if (this.kind === 'classic' && mode !== 'note' && PD.data.voice && PD.data.voice.on) { api.post('/voice', { cmd: 'listen' }, PD.refresh); return; }
-    var self = this, R = root.SpeechRecognition || root.webkitSpeechRecognition, listen = !!(R && root.isSecureContext);
+    var self = this, R = root.SpeechRecognition || root.webkitSpeechRecognition, listen = !!(R && root.isSecureContext && !onHomeScreen());
     this.closeTalk();
     var note = mode === 'note', cont = !note && mode !== 'ask' && Date.now() - PD.talkAt < 5 * 60000;
     var scrim = el('div', 'ctx-scrim'), t = el('div', 'talk');
     t.innerHTML = '<div class="tk-orb' + (note ? ' note' : '') + '"><i></i><i></i>' + icon(note ? G.note : G.claude) + '</div>' +
       '<div class="tk-h">' + (note ? 'New Note' : cont ? 'Reply to Claude' : mode === 'ask' ? 'Ask Claude' : 'Talk to Claude') + '</div>' +
-      (listen ? '<div class="tk-tx">Listening…</div>' : '<textarea class="tk-in" placeholder="Type, or use the keyboard’s dictation key"></textarea>') +
+      (listen ? '<div class="tk-tx">Listening…</div>' : '<textarea class="tk-in" dir="auto" placeholder="Type, or use the keyboard’s dictation key"></textarea>') +
       '<div class="tk-b"><span class="tk-x">Cancel</span><span class="tk-s">' + (listen ? 'Done' : 'Send') + '</span></div>' +
       (!listen && PD.modern && !root.isSecureContext ? '<div class="tk-hint">Open the secure deck to talk instead of typing.</div>' : '');
     this.root.appendChild(scrim); this.root.appendChild(t);
     this.talkEl = t; this.talkScrim = scrim;
-    var text = '', rec = null, sent = false;
+    var text = '', rec = null, sent = false, watch = null;
     function setState(cls, msg) { t.className = 'talk ' + cls; var tx = q(t, '.tk-tx'); if (tx && msg !== undefined) tx.textContent = msg; }
     function send() {
       if (sent) return;
@@ -2626,7 +2638,7 @@
         api.post('/note', { text: msg }, function (s, tx) {
           var ok = s === 200 && /true/.test(tx);
           self.closeTalk();
-          self.toast(ok ? 'Saved to Notes' : 'Could not save the note (allow PhoneDeck to control Notes on the Mac)');
+          self.toast(ok ? 'Saved to Notes' : 'Could not save the note (allow Redeck to control Notes on the Mac)');
         });
         return;
       }
@@ -2638,24 +2650,46 @@
         self.toast(cont ? 'Sent to Claude' : 'New conversation with Claude');
       });
     }
+    // Nothing heard, and no word from Safari either: let go of the microphone and offer the keyboard instead.
+    function useKeyboard() {
+      var old = rec; rec = null; clearTimeout(watch);
+      if (old) { old.onresult = old.onerror = old.onend = null; try { old.abort(); } catch (e) {} }
+      if (!listen || self.talkEl !== t) return;
+      listen = false;
+      var box = el('div', '', '<textarea class="tk-in" dir="auto" placeholder="Type, or use the keyboard’s dictation key"></textarea>').firstChild, tx = q(t, '.tk-tx');
+      box.value = text; tx.parentNode.replaceChild(box, tx);
+      q(t, '.tk-s').textContent = 'Send'; setState('');
+      typing();
+    }
+    function typing() {   // at the top, so the keyboard doesn't cover it
+      var inp = q(t, '.tk-in');
+      inp.onfocus = function () { t.className = 'talk typing'; };
+      inp.focus();
+    }
+    function finish() {   // Safari normally ends by itself a moment after stop()
+      rec.stop(); clearTimeout(watch);
+      watch = setTimeout(function () { if (rec) { if (text) { var said = rec; rec = null; said.onend = said.onerror = null; said.abort(); send(); } else useKeyboard(); } }, 1500);
+    }
     function start() {
-      if (!listen) { var inp = q(t, '.tk-in'); inp.focus(); return; }
+      if (!listen) { typing(); return; }
       text = ''; sent = false;
       rec = new R(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
       rec.onresult = function (e) {
         var fin = '', interim = '';
         for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else interim += e.results[i][0].transcript; }
         text = fin + interim; setState('live', text || 'Listening…');
+        if (text) clearTimeout(watch);
       };
-      rec.onerror = function (e) { setState('idle', e.error === 'not-allowed' ? 'Allow the microphone for this page in Safari.' : 'Could not hear you. Tap to try again.'); rec = null; };
-      rec.onend = function () { rec = null; if (text) send(); else if (!sent) setState('idle', 'Didn’t catch that. Tap the orb to try again.'); };
+      rec.onerror = function (e) { clearTimeout(watch); setState('idle', e.error === 'not-allowed' ? 'Allow the microphone for this page in Safari.' : 'Could not hear you. Tap to try again.'); rec = null; };
+      rec.onend = function () { rec = null; clearTimeout(watch); if (text) send(); else if (!sent) setState('idle', 'Didn’t catch that. Tap the orb to try again.'); };
       setState('live', 'Listening…');
-      rec.start();
+      watch = setTimeout(function () { if (rec && !text) useKeyboard(); }, 8000);
+      try { rec.start(); } catch (e) { useKeyboard(); }
     }
-    onTap(q(t, '.tk-orb'), function () { if (rec) rec.stop(); else start(); });
-    onTap(q(t, '.tk-x'), function () { if (rec) rec.abort(); self.closeTalk(); });
-    onTap(q(t, '.tk-s'), function () { if (rec) rec.stop(); else send(); });
-    onTap(scrim, function () { if (rec) rec.abort(); self.closeTalk(); });
+    onTap(q(t, '.tk-orb'), function () { if (rec) finish(); else start(); });
+    onTap(q(t, '.tk-x'), function () { clearTimeout(watch); if (rec) rec.abort(); self.closeTalk(); });
+    onTap(q(t, '.tk-s'), function () { if (rec) finish(); else send(); });
+    onTap(scrim, function () { clearTimeout(watch); if (rec) rec.abort(); self.closeTalk(); });
     start();   // must run inside the tap so iOS allows the mic / keyboard
   };
   // ----- WhatsApp conversation: bubbles, quick replies, reply field (voice dictation on modern devices)
@@ -2672,7 +2706,7 @@
     this.waEl = this.waScrim = null;
   };
   Deck.prototype.waPane = function (box, chat, sheet) {
-    var self = this, info = {}, R = root.SpeechRecognition || root.webkitSpeechRecognition, canTalk = !!(R && root.isSecureContext);
+    var self = this, info = {}, R = root.SpeechRecognition || root.webkitSpeechRecognition, canTalk = !!(R && root.isSecureContext && !onHomeScreen());
     clearInterval(box.timer);
     box.innerHTML = '<div class="row wa-top">' + (sheet ? '<span class="wa-x press">' + icon(G.chevleft || '<path d="M15 5l-7 7 7 7"/>') + '</span>' : '') +
       '<span class="wa-who grow ell">…</span></div><div class="wa-msgs"></div><div class="wa-quick"></div>' +
@@ -2731,7 +2765,9 @@
     this.openGallery('projects');
   };
   Deck.prototype.closeTalk = function () {
-    if (this.talkEl) { this.root.removeChild(this.talkEl); this.root.removeChild(this.talkScrim); }
+    var at = document.activeElement;
+    if (this.talkEl && at && this.talkEl.contains(at)) at.blur();   // puts the keyboard away before its field goes
+    each([this.talkEl, this.talkScrim], function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
     this.talkEl = this.talkScrim = null;
   };
 
@@ -3041,7 +3077,7 @@
     if (e.parentNode !== this.root) this.root.appendChild(e);
   };
 
-  var BURST = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="7" fill="currentColor"/><path fill="currentColor" d="M48.5 47.0L46.6 4.0A3.4 3.4 0 0 1 53.4 4.0L51.5 47.0zM50.4 46.7L68.6 14.4A3.8 3.8 0 0 1 74.9 18.5L52.9 48.3zM51.7 47.1L87.7 21.6A4.1 4.1 0 0 1 92.0 28.6L53.3 49.7zM53.1 48.6L92.1 48.1A3.4 3.4 0 0 1 91.9 54.9L52.9 51.6zM53.4 50.0L91.8 67.1A3.8 3.8 0 0 1 88.4 73.8L52.0 52.7zM52.8 51.9L72.5 82.1A4.1 4.1 0 0 1 65.3 86.1L50.1 53.4zM51.3 53.1L50.9 97.1A3.4 3.4 0 0 1 44.1 96.8L48.3 52.9zM49.9 53.4L33.1 89.7A3.8 3.8 0 0 1 26.5 86.2L47.3 51.9zM48.1 52.7L11.3 75.2A4.1 4.1 0 0 1 7.5 68.0L46.6 50.1zM47.0 51.6L9.1 54.1A3.4 3.4 0 0 1 8.9 47.3L47.0 48.6zM46.7 49.6L10.2 28.6A3.8 3.8 0 0 1 14.3 22.3L48.3 47.1zM47.1 48.3L23.7 17.0A4.1 4.1 0 0 1 30.6 12.5L49.6 46.7z"/></svg>';
+  var BURST = '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" d="M22 14h56a12 12 0 0 1 12 12v36a12 12 0 0 1-12 12H50L30 90V74h-8a12 12 0 0 1-12-12V26a12 12 0 0 1 12-12z"/><path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d="M40 36a10 10 0 1 1 14 9c-3 1.500-4 3-4 6"/><circle cx="50" cy="61" r="4.500" fill="currentColor"/></svg>';
   // ---------- a session's question. Each answer Claude offered is a button; a press sends it through the Claude app on the Mac.
   Deck.prototype.question = function (x) {
     var self = this, e = this.qsEl, k = x && x.question, busy = false;
@@ -3269,6 +3305,10 @@
       // The deck behind must not swipe or open menus.
       each(['touchstart', 'touchmove', 'touchend', 'mousedown'], function (t) { self.sleepEl.addEventListener(t, function (e) { e.stopPropagation(); }); });
       tap(this.sleepEl, function () { self.wake(); });
+      if (this.kind === 'phone' && PD.other && !this.opts.edit) {   // the other computer may well be awake
+        var o = el('div', 'zz-o', icon(PD.other.icon) + '<span>' + esc(PD.other.name) + '</span>');
+        onTap(o, function () { PD.other.run(); }); this.sleepEl.appendChild(o);
+      }
       this.waking = this.failed = false;
       this.root.appendChild(this.sleepEl);
     }
@@ -3389,7 +3429,7 @@
     return tablet || /ipad/.test(location.pathname) ? 'tablet' : 'phone';
   };
 
-  // Device script errors go to the Mac's log (~/.phonedeck/log.txt), so problems on a phone or iPad can be diagnosed.
+  // Device script errors go to the Mac's log (~/.redeck/log.txt), so problems on a phone or iPad can be diagnosed.
   PD.diag = function (kind, msg) {
     if (!api.token) return;
     try { api.post('/clientlog', { dev: kind, msg: 'diag: ' + msg, at: '', ua: navigator.userAgent.slice(0, 120) }); } catch (e) {}
@@ -3403,6 +3443,79 @@
       try { api.post('/clientlog', { dev: kind, msg: String(msg).slice(0, 300), at: (src || '').split('/').pop() + ':' + line + ':' + col, ua: navigator.userAgent.slice(0, 120) }); } catch (e) {}
     };
   };
+  // ---------------------------------------------------------------- the Windows PC, next to this Mac
+  // Its own Redeck draws its deck in a frame over this one. The Mac passes nothing on: the phone talks to the PC itself.
+  // The frame goes away with the button, so the PC only counts this phone as watching while it is.
+  PD.WINLOGO = '<path fill="currentColor" stroke="none" d="M3 5.1l7.6-1.1v7.5H3zM11.6 3.9L21 2.5v9H11.6zM3 12.5h7.6V20L3 18.9zM11.6 12.5H21v9l-9.4-1.4z"/>';
+  PD.windowsPC = function () {
+    var frame = null, sheet = null, watch = null, PORT = 8190;
+    function origin() { return 'https://' + store('win-host') + ':' + PORT; }
+    function tell(m) { if (frame) frame.contentWindow.postMessage(m, origin()); }
+    /** A name or address as typed → the host, or null. Only names and addresses of a home network. */
+    PD.winHost = function (v) {
+      v = String(v || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[:\/].*$/, '').replace(/\.$/, '');
+      if (/^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01])|169\.254)\.\d{1,3}\.\d{1,3}$/.test(v) || v === 'localhost') return v;
+      return /^[a-z0-9-]{1,63}(\.local)?$/.test(v) && !/^\d+$/.test(v) ? v.replace(/\.local$/, '') + '.local' : null;
+    };
+    function reach(cb) {   // also fails when this phone does not trust the PC's certificate yet
+      var over = false, end = function (ok) { if (!over) { over = true; cb(ok); } };
+      if (!root.fetch) { end(false); return; }
+      setTimeout(function () { end(false); }, 6000);
+      fetch(origin() + '/icon.svg', { mode: 'no-cors', cache: 'no-store' }).then(function () { end(true); }, function () { end(false); });
+    }
+    function shut() { if (sheet) { var a = document.activeElement; if (a && sheet.contains(a)) a.blur(); document.body.removeChild(sheet); sheet = null; } }
+    function show(html) {
+      shut(); sheet = el('div', 'pcs', '<div class="pcs-in">' + html + '</div>'); document.body.appendChild(sheet);
+      var x = q(sheet, '.pcs-x'); if (x) tap(x, shut);
+    }
+    function ask(bad) {
+      show('<h1>Your Windows PC</h1><p>In Redeck on the PC, choose <b>Add Phone</b>. Type the name shown there.</p>' +
+        '<input class="pcs-t" placeholder="my-pc.local" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"><p class="pcs-bad"></p>' +
+        '<div class="pcs-b"><span class="pcs-x">Cancel</span><span class="pcs-ok">Continue</span></div>');
+      var t = q(sheet, '.pcs-t'); t.value = store('win-host') || ''; q(sheet, '.pcs-bad').textContent = bad || '';
+      function ok() {
+        var h = PD.winHost(t.value); if (!h) { q(sheet, '.pcs-bad').textContent = 'That is not a name or address on your Wi-Fi.'; return; }
+        if (h !== store('win-host')) store('win-code', '');
+        store('win-host', h); open();
+      }
+      tap(q(sheet, '.pcs-ok'), ok); t.addEventListener('keydown', function (e) { if (e.keyCode === 13) ok(); });
+    }
+    function missing() {
+      show('<h1>Can’t open ' + esc(store('win-host')) + '</h1><p>Check that the PC is on, on the same Wi-Fi, and that Redeck runs on it.</p>' +
+        '<p><b>First time on this phone?</b> Point the Camera at the code on the PC and follow the steps there. Then come back here.</p>' +
+        '<div class="pcs-b"><span class="pcs-x">Close</span><span class="pcs-ch">Change name</span><span class="pcs-ok">Try again</span></div>');
+      tap(q(sheet, '.pcs-ch'), function () { ask(); }); tap(q(sheet, '.pcs-ok'), open);
+    }
+    function open() {
+      if (frame) return;
+      if (!store('win-host')) { ask(); return; }
+      show('<h1>Opening Windows…</h1><p class="pcs-bad"></p><div class="pcs-b"><span class="pcs-x">Cancel</span></div>');
+      var mine = sheet; tap(q(mine, '.pcs-x'), close);
+      reach(function (ok) {
+        if (sheet !== mine) return;   // cancelled meanwhile
+        if (!ok) { missing(); return; }
+        frame = el('iframe', 'pcs-f'); frame.setAttribute('title', 'Windows'); frame.setAttribute('allow', 'screen-wake-lock');
+        frame.src = origin() + '/' + (store('win-code') ? '#k=' + store('win-code') : '');
+        document.body.appendChild(frame);   // the sheet stays until the PC's page has something to show
+        setTimeout(function () { if (sheet === mine) q(mine, '.pcs-bad').textContent = 'Is the PC locked? Unlock it, and its deck appears here.'; }, 5000);
+        watch = setInterval(news, 1000);
+      });
+    }
+    function close() { shut(); if (!frame) return; clearInterval(watch); document.body.removeChild(frame); frame = null; PD.typingThere = false; PD.refit(); }
+    function news() { tell({ redeck: 'dot', on: !!(PD.current && PD.current.apEl) }); }   // Claude waits for an answer on the Mac
+    PD.onFit = function () { tell({ redeck: 'insets', insets: PD.safe }); };
+    root.addEventListener('message', function (e) {
+      if (!frame || e.source !== frame.contentWindow || e.origin !== origin() || !e.data) return;
+      var m = e.data;
+      if (m.redeck === 'ready') { PD.onFit(); news(); }
+      else if (m.redeck === 'shown') shut();
+      else if (m.redeck === 'back') close();
+      else if (m.redeck === 'code' && /^([\w-]{43})?$/.test(m.code)) store('win-code', m.code);
+      else if (m.redeck === 'typing') { PD.typingThere = !!m.on; if (!m.on) PD.refit(); }
+    });
+    PD.other = { name: 'Windows', icon: PD.WINLOGO, run: open };
+  };
+
   PD.boot = function (host) {
     var m = /k=([a-z0-9]+)/.exec(location.hash);
     api.token = m ? m[1] : store('token');
@@ -3421,11 +3534,20 @@
     // iPad: native pixels; a home-screen web app gets a viewport shorter than the screen, so use the screen.
     function fit() {
       var cs = root.getComputedStyle(safe), ins = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-      var iw = root.innerWidth, ih = root.innerHeight;
-      if (kind === 'tablet') {
-        var standalone = navigator.standalone || (root.matchMedia && matchMedia('(display-mode: standalone)').matches);
+      if (PD.insets) ins = { t: PD.insets.t, r: PD.insets.r, b: PD.insets.b, l: PD.insets.l };   // inside another deck's page the phone reports none
+      else PD.safe = ins;
+      var iw = root.innerWidth, ih = root.innerHeight, at = document.activeElement;
+      // The keyboard can make the page shorter. Redrawing then would close the field being typed in: wait until it is left.
+      if (iw === fit.w && at && /^(TEXTAREA|INPUT)$/.test(at.tagName) && deck.root.contains(at)) return;
+      fit.w = iw;
+      if (kind !== 'classic') {   // a phone, too: after the keyboard closes, iOS goes on reporting a shorter page, which left a black strip
+        var standalone = onHomeScreen();
         var screenH = iw > ih ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), gap = screenH - ih;
-        ih = standalone || (gap > 0 && gap <= 40) ? Math.max(ih, screenH) : ih;
+        ih = standalone || (kind === 'tablet' && gap > 0 && gap <= 40) ? Math.max(ih, screenH) : ih;
+        if (standalone) {
+          document.documentElement.style.height = document.body.style.height = ih + 'px';
+          root.scrollTo(0, 0);   // iOS moves the page up for the keyboard and may leave it there
+        }
       }
       var aw = iw - ins.l - ins.r, ah = ih - ins.t - ins.b, portrait = ah > aw;
       var W, H, s;
@@ -3443,9 +3565,19 @@
       r.style.left = ins.l + (aw - W * s) / 2 + 'px';
       r.style.top = ins.t + (ah - H * s) / 2 + 'px';
       if (deck.rotateEl) deck.rotateEl.style.display = portrait ? 'block' : 'none';
+      if (PD.onFit) PD.onFit();
     }
+    PD.refit = function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 400); setTimeout(settle, 900); };
+    if (kind === 'phone' && !PD.other && PD.windowsPC) PD.windowsPC();
     root.addEventListener('resize', function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 60); });
     root.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+    document.addEventListener('focusout', function () { PD.refit(); });   // once the keyboard is gone
+    function settle() {   // the deck never scrolls as a page, so any offset is one the keyboard left behind
+      var a = document.activeElement, v = root.visualViewport;
+      if (a && (/^(TEXTAREA|INPUT)$/.test(a.tagName) || (a.tagName === 'IFRAME' && PD.typingThere))) return;
+      if (root.pageYOffset || (v && v.offsetTop > 0 && v.scale === 1)) root.scrollTo(0, 0);
+    }
+    root.addEventListener('scroll', function () { clearTimeout(settle.t); settle.t = setTimeout(settle, 250); });
 
     if (navigator.getBattery) navigator.getBattery().then(function (b) {
       function upd() { PD.phoneBattery = { kind: kind === 'tablet' ? 'phone' : 'phone', name: 'This device', level: Math.round(b.level * 100), charging: b.charging }; }

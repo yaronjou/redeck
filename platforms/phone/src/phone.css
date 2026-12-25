@@ -15,3 +15,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #050507; ove
 .st .go:active { transform: scale(.97); }
 .st .bad { margin-top: 14px; color: #ffb06b; }
 @media (orientation: portrait) { .st { flex-direction: column; gap: 28px; } .st svg { width: 38vw; } }
+.st form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.st .ty { box-sizing: border-box; width: 100%; height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: rgba(255,255,255,.15); color: #fff; font: 600 23px/1 ui-monospace, Menlo, monospace; letter-spacing: .1em; text-align: center; outline: none; -webkit-user-select: text; user-select: text; }
+.st form .go { margin-top: 0; height: 48px; line-height: 48px; padding: 0 24px; } .st .back { background: rgba(255,255,255,.16); color: #fff; }

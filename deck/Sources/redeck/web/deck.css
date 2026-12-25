@@ -1026,3 +1026,20 @@
 .pd-phone .sdr { flex: 1; min-width: 0; } .pd-phone .sds { margin-bottom: 18px; } .pd-phone .sds > b { display: block; margin: 0 4px 8px; font-size: 15px; font-weight: 600; color: var(--label2); } .pd-phone .sds > div { display: flex; gap: 8px; }
 .pd-phone .sds span { flex: 1; display: flex; align-items: center; justify-content: center; height: 76px; padding: 0 8px; border-radius: 22px; text-align: center; font-size: 16px; line-height: 20px; font-weight: 600; background: var(--card); } .pd-phone .sds span.on { background: var(--on); color: var(--on-label); }
 .pd-phone .sd .wait { -webkit-animation: tf-over 1s ease-in-out infinite; animation: tf-over 1s ease-in-out infinite; } .pd-phone .sdn { margin: 60px 20px 0; text-align: center; font-size: 17px; line-height: 24px; color: var(--label2); }
+
+/* The button for the other computer, and the PC's deck over this one */
+.pd-phone.fx .pother { position: absolute; top: 6px; width: 72px; height: 58px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--label); transition: opacity .4s; }
+.pd-phone.fx .pother.lively { position: absolute; }
+.pd-phone.fx .pother > svg { position: relative; z-index: 2; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pd-phone.fx .pother > span { position: relative; z-index: 2; font-size: 10.5px; font-weight: 600; line-height: 1; }
+.pd-phone.fx .pother.dot:after { content: ""; position: absolute; left: auto; right: 9px; top: 8px; bottom: auto; z-index: 3; width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; opacity: 1; box-shadow: none; background: var(--orange); -webkit-mask: none; mask: none; }
+.pd-phone.fx.dimmed .pother, .pd-phone.fx.mini .pother, .pd-phone.jiggle .pother { opacity: 0; pointer-events: none; }
+.pcs-f { position: fixed; left: 0; top: 0; width: 100%; height: 100%; border: 0; z-index: 60; background: #050507; }
+.pcs { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 70; display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; overflow: auto; background: rgba(5,5,7,.94); color: #fff; font: 17px/1.4 -apple-system, system-ui, sans-serif; }
+.pcs-in { width: 430px; max-width: 86%; margin: auto; padding: 14px 0; text-align: center; }
+.pcs h1 { margin: 0 0 8px; font-size: 25px; line-height: 1.2; } .pcs p { margin: 0 0 10px; color: rgba(255,255,255,.74); } .pcs b { color: #fff; }
+.pcs input { box-sizing: border-box; width: 100%; height: 48px; padding: 0 16px; border: 0; border-radius: 15px; background: rgba(255,255,255,.15); color: #fff; font: 19px -apple-system, system-ui, sans-serif; text-align: center; outline: none; -webkit-user-select: text; user-select: text; }
+.pcs .pcs-bad { min-height: 1.4em; margin: 6px 0 4px; color: #ffb06b; font-size: 15px; }
+.pcs-b { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; } .pcs-b span { margin: 6px 5px 0; padding: 0 22px; height: 46px; line-height: 46px; border-radius: 23px; background: rgba(255,255,255,.16); font-weight: 600; } .pcs-b .pcs-ok { background: #fff; color: #08090c; } .pcs-b span.down { opacity: .7; }
+.pd .zzz .zz-o { position: absolute; right: calc(var(--pad) + 60px); bottom: 26px; height: 44px; padding: 0 18px; display: flex; align-items: center; gap: 9px; border-radius: 22px; background: rgba(255,255,255,.13); color: rgba(255,255,255,.8); font-size: 15px; font-weight: 600; }
+.pd .zzz .zz-o svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

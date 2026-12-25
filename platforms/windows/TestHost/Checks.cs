@@ -73,6 +73,7 @@ static class Checks
         var pc = new Nothing(); await using var s = new Server(pc, new Store(data), 41000 + Random.Shared.Next(2000) * 2, false); await s.Start();
         async Task<string> Ask() { var o = new MemoryStream(); await Hook.Run(data, new MemoryStream(Encoding.UTF8.GetBytes("{\"tool_name\":\"Bash\",\"cwd\":\"C:\\\\Work\\\\shop\",\"tool_input\":{\"command\":\"npm test\"}}")), o); return Encoding.UTF8.GetString(o.ToArray()); }
         Is(await Ask(), "", "without a phone the hook stays silent");
+        s.Phones.Begin(); var shortCode = s.Phones.Typed; Is(shortCode.Length, 8, "a code to type"); Is(s.Phones.Pair(shortCode, "x", "").Error, null, "it pairs"); Is(s.Phones.Pair(shortCode, "x", "").Error, "closed", "once");
         var token = s.Phones.Pair(s.Phones.Begin(), "x", "").Token; using var http = new HttpClient { BaseAddress = new($"http://127.0.0.1:{s.Port + 1}") }; http.DefaultRequestHeaders.Authorization = new("Bearer", token); await http.GetStringAsync("/v1/state");
         foreach (var ok in new[] { true, false })
         {

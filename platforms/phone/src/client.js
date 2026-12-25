@@ -12,9 +12,29 @@
 
   var Client = root.DeckClient = { info: null, hidden: {} };
 
+  // Inside the deck of another computer (the Mac's Windows button). Only a page of the home network may hold this one.
+  Client.up = null; Client.stranger = false;
+  if (root.parent && root.parent !== root) {
+    var holder = ''; try { holder = root.location.ancestorOrigins ? root.location.ancestorOrigins[0] : new URL(document.referrer).origin; } catch (e) {}
+    if (/^https?:\/\/(localhost|[a-z0-9-]{1,63}\.local|127\.0\.0\.1|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}|169\.254(\.\d{1,3}){2})(:\d+)?$/i.test(holder)) Client.up = holder; else Client.stranger = true;
+  }
+  Client.tell = function (m) { if (Client.up) root.parent.postMessage(m, Client.up); };
+  PD.windowsPC = null;   // that button belongs to the Mac's own page
+  if (Client.up) {
+    PD.other = { name: 'Mac', icon: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19.5h20"/>', run: function () { Client.tell({ redeck: 'back' }); } };
+    root.addEventListener('message', function (e) {
+      if (e.source !== root.parent || e.origin !== Client.up || !e.data) return;
+      if (e.data.redeck === 'insets' && e.data.insets) { var n = {}; ['t', 'r', 'b', 'l'].forEach(function (k) { n[k] = +e.data.insets[k] || 0; }); if (JSON.stringify(n) !== JSON.stringify(PD.insets)) { PD.insets = n; if (PD.refit) PD.refit(); } }
+      if (e.data.redeck === 'dot') { PD.other.dot = !!e.data.on; var b = document.querySelector('.pother'); if (b) b.classList.toggle('dot', PD.other.dot); }
+    });
+    ['focusin', 'focusout'].forEach(function (t) { document.addEventListener(t, function (e) { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) Client.tell({ redeck: 'typing', on: t === 'focusin' }); }); });
+    PD.onFit = function () { Client.tell({ redeck: 'shown' }); };   // the deck was drawn
+    Client.tell({ redeck: 'ready' });
+  }
+
   // The code stays in the address too: an iPhone gives a home-screen page its own empty storage, but keeps the address.
   Client.code = function (v) {
-    if (v !== undefined) { try { if (v) localStorage.setItem(KEY, v); else if (localStorage.getItem(KEY) === Client.kept) localStorage.removeItem(KEY); } catch (e) {} history.replaceState(null, '', location.pathname + location.search + (v ? '#k=' + v : '')); Client.kept = v; }
+    if (v !== undefined) { try { if (v) localStorage.setItem(KEY, v); else if (localStorage.getItem(KEY) === Client.kept) localStorage.removeItem(KEY); } catch (e) {} history.replaceState(null, '', location.pathname + location.search + (v ? '#k=' + v : '')); Client.kept = v; Client.tell({ redeck: 'code', code: v }); }
     if (Client.kept === undefined) { var m = /[#&]k=([\w-]{43})/.exec(location.hash); try { Client.kept = m ? m[1] : localStorage.getItem(KEY); if (m) localStorage.setItem(KEY, m[1]); } catch (e) { Client.kept = m && m[1]; } }
     return Client.kept || '';
   };
@@ -115,8 +135,9 @@
 
   PD.api.token = 'v1';
   PD.api.url = function (path, extra) {
-    if (path === '/icon') return BASE + '/icon?id=' + encodeURIComponent(pairs(extra).path || '') + '&px=246';
-    if (path === '/artwork') return BASE + '/artwork' + (extra ? '?' + extra : '');
+    var k = Client.up ? '&k=' + Client.code() : '';   // a browser gives a framed page no cookie, so its pictures carry the code
+    if (path === '/icon') return BASE + '/icon?id=' + encodeURIComponent(pairs(extra).path || '') + '&px=246' + k;
+    if (path === '/artwork') return BASE + '/artwork?' + (extra || '') + k;
     return path + (extra ? '?' + extra : '');
   };
   PD.api.req = function (method, url, body, cb, type, timeout) {

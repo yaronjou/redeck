@@ -41,9 +41,11 @@ public class Store
 public sealed class Phones
 {
     public sealed record Phone(string Id, string Name, string Model, string Hash, long Since);
-    private readonly Store store; private readonly object gate = new(); private readonly List<Phone> list; private byte[]? secret; private DateTime until; private int tries;
+    private readonly Store store; private readonly object gate = new(); private readonly List<Phone> list; private byte[]? secret, shortSecret; private DateTime until; private int tries;
     public string ComputerId { get; }
     public event Action? Changed;
+    /// <summary>The same code for typing: 8 characters, none that look alike. It opens and closes together with the long one.</summary>
+    public string Typed { get; private set; } = "";
 
     public Phones(Store s)
     {
@@ -57,7 +59,7 @@ public sealed class Phones
     public Phone[] All { get { lock (gate) return [.. list]; } }
     public bool Open { get { lock (gate) return secret is not null && DateTime.UtcNow < until; } }
     /// <summary>A new code for the screen. It works once and for a short time.</summary>
-    public string Begin(double? seconds = null) { lock (gate) { var s = Code(16); secret = Sha(s); until = DateTime.UtcNow.AddSeconds(seconds ?? Contract.V1.PairSeconds); tries = 0; return s; } }
+    public string Begin(double? seconds = null) { lock (gate) { var s = Code(16); secret = Sha(s); Typed = RandomNumberGenerator.GetString("23456789ABCDEFGHJKMNPQRSTUVWXYZ", 8); shortSecret = Sha(Typed); until = DateTime.UtcNow.AddSeconds(seconds ?? Contract.V1.PairSeconds); tries = 0; return s; } }
     public void End() { lock (gate) secret = null; }
 
     public (string? Token, Phone? Phone, string? Error) Pair(string given, string name, string model)
@@ -66,7 +68,7 @@ public sealed class Phones
         lock (gate)
         {
             if (!Open) { secret = null; return (null, null, "closed"); }
-            if (!CryptographicOperations.FixedTimeEquals(Sha(given), secret)) { if (++tries >= Contract.V1.PairAttempts) secret = null; return (null, null, "wrong-code"); }
+            if (!CryptographicOperations.FixedTimeEquals(Sha(given), secret) && !CryptographicOperations.FixedTimeEquals(Sha(given), shortSecret)) { if (++tries >= Contract.V1.PairAttempts) secret = null; return (null, null, "wrong-code"); }
             secret = null; var token = Code(32);
             var p = new Phone(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)), Cut(name), Cut(model), Convert.ToHexStringLower(Sha(token)), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             list.Add(p); Keep(); done = (token, p, null);

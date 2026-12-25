@@ -111,6 +111,15 @@ test('pairing closes after five wrong codes', mine, async () => {
   for (let i = 0; i < 5; i++) assert.equal((await call('POST', '/v1/pair', { auth: null, body: { secret: 'wrong', name: 'x' } })).json.error.code, 'wrong-code');
   assert.equal((await call('POST', '/v1/pair', { auth: null, body: { secret, name: 'x' } })).json.error.code, 'closed');
 });
+test('the short code can be typed instead, once', mine, async () => {
+  await own.openPairing(); if (!own.typed) return;   // a program that is tested from outside does not say it
+  const secret = own.typed(); assert.match(secret, /^[2-9A-HJKMNP-Z]{8}$/);
+  const first = await call('POST', '/v1/pair', { auth: null, body: { secret, name: 'x' } }); assert.equal(first.status, 200);
+  assert.equal((await call('GET', '/v1/state', { auth: null })).status, 401);
+  assert.equal((await call('GET', `/v1/state?k=${first.json.token}`, { auth: null })).status, 401, 'a code in the address opens pictures only');
+  assert.equal((await call('GET', `/v1/artwork?k=${first.json.token}`, { auth: null })).status, 200);
+  assert.equal((await call('POST', '/v1/pair', { auth: null, body: { secret, name: 'x' } })).json.error.code, 'closed');
+});
 test('a pairing code runs out', mine, async () => {
   const secret = await own.openPairing(-1); assert.equal((await call('POST', '/v1/pair', { auth: null, body: { secret, name: 'x' } })).json.error.code, 'closed');
 });

@@ -102,8 +102,8 @@ public sealed partial class Server : IAsyncDisposable
         if (q.Headers.Origin.Count > 0 && q.Headers.Origin.ToString() != $"{q.Scheme}://{q.Host}") { await Fail(c, 403, "browser", "Other pages cannot use this service"); return; }
         if (route is null) { await (v1.Routes.Any(r => r.Path == path) ? Fail(c, 405, "method", "Wrong method") : Fail(c, 404, "not-found", "No such address")); return; }
         var token = Bearer().Match(q.Headers.Authorization.ToString()) is { Success: true } m ? m.Groups[1].Value : null;
-        // Pictures in a page can't carry the header, so for them alone the cookie counts.
-        if (token is null && route.Key is "GET /icon" or "GET /artwork" && q.Cookies["redeck"] is { Length: 43 } cookie) token = cookie;
+        // Pictures in a page can't carry the header, so for them alone the cookie counts, or the code in the address: a browser gives the page no cookie inside the Mac's deck.
+        if (token is null && route.Key is "GET /icon" or "GET /artwork") token = q.Query["k"].ToString() is { Length: 43 } given ? given : q.Cookies["redeck"] is { Length: 43 } cookie ? cookie : null;
         var phone = token is null ? null : Phones.Find(token);
         if (!route.Open && phone is null) { await Fail(c, 401, "unpaired", "Pair this phone first"); return; }
 
