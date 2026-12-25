@@ -289,6 +289,7 @@ export function makeBuilder(wasm) {
     parts.push(edge(0, 1, { c: ph.sideBtnC, half: ph.sideBtnHalf, proud: ph.sideBtnProud }));
     for (const b of ph.lowerButtons || []) parts.push(edge(0, -1, b));
     for (const b of ph.upperButtons || []) parts.push(edge(0, 1, b));
+    if (ph.endBump) parts.push(alongZ(box(p.phoneX + L - 0.5, p.phoneX + L + ph.endBump[2], cy - W / 2 + ph.endBump[0], cy - W / 2 + ph.endBump[1]), back + 1.5, back + ph.thk - 1.5));
     let cam = null;
     if (ph.camTop0 != null) {
       cam = alongZ(box(p.phoneX + ph.camTop0, p.phoneX + ph.camTop1, cy + W / 2 - ph.camSide1, cy + W / 2 - ph.camSide0, Math.min(8, (ph.camSide1 - ph.camSide0) / 2 - 0.1, (ph.camTop1 - ph.camTop0) / 2 - 0.1)), back - ph.camLensH, back + 0.5).intersect(alongZ(outline.offset(-0.3, 'Round', 2, 48).translate([cx, cy]), back - 20, back + 5));

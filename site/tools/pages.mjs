@@ -79,7 +79,7 @@ function home(t, up) {
 
 function stand(t) {
   const h = t.stand, g = (label, list, note) => `<optgroup label="${label}">${list.map((p) => `<option value="${p.id}">${esc(p.name)}${note || ''}</option>`).join('')}</optgroup>`;
-  const phones = [...data.complete].reverse(), sam = data.partial.filter((p) => p.brand === 'Samsung').reverse(), goo = data.partial.filter((p) => p.brand === 'Google').reverse();
+  const ready = [...data.complete].reverse(), phones = ready.filter((p) => p.brand === 'Apple'), galaxy = ready.filter((p) => p.brand === 'Samsung'), sam = data.partial.filter((p) => p.brand === 'Samsung').reverse(), goo = data.partial.filter((p) => p.brand === 'Google').reverse();
   const num = (id, label, hint, attrs = '') => `<label class="num"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><span class="mm"><input id="${id}" type="number" inputmode="decimal" step="0.1" ${attrs}><i>mm</i></span></label>`;
   return `
 <section class="maker">
@@ -90,7 +90,7 @@ function stand(t) {
 <form class="controls" id="form" autocomplete="off">
 <h1>${h.h1}</h1>
 <p class="untested">${h.untested}</p>
-<label class="pick"><span>${h.phone}</span><select id="phone">${g(h.groups.apple, phones)}${g(h.groups.samsung, sam)}${g(h.groups.google, goo)}<optgroup label="${h.groups.other}"><option value="other">${h.other}</option></optgroup></select></label>
+<label class="pick"><span>${h.phone}</span><select id="phone">${g(h.groups.apple, phones)}${g(h.groups.galaxy, galaxy)}${g(h.groups.samsung, sam)}${g(h.groups.google, goo)}<optgroup label="${h.groups.other}"><option value="other">${h.other}</option></optgroup></select></label>
 <p class="source" id="source"></p>
 <div class="measure" id="measure" hidden></div>
 <div class="row2"><div><span class="lab">${h.frame}</span>${swatch('frame', t.colors, h.frame)}</div><div><span class="lab">${h.body}</span>${swatch('body', t.colors, h.body)}</div></div>

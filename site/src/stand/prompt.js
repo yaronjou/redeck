@@ -8,7 +8,7 @@ ${known}
 Case on the phone: ${caseT ? `yes, ${caseT} mm thick` : 'none'}. Cable: a U-shaped plug, whose cable runs back behind the phone.
 
 STEP 1. FIND THE PHONE'S SIZES. DO NOT GUESS.
-Look for a drawing or a spec page from the phone's maker (Apple publishes one PDF for each iPhone at https://developer.apple.com/accessories/dimensional-drawings/). Give the source of every number. For anything the maker does not publish, ask me to measure it with a ruler, and wait for my answer. "Top" is the earpiece end. You need:
+Look for a drawing or a spec page from the phone's maker (Apple publishes one PDF for each iPhone at https://developer.apple.com/accessories/dimensional-drawings/ . Samsung publishes drawings of its newer Galaxy phones at https://developer.samsung.com/mobile/accessories.html : they carry almost no numbers, but the PDF is a vector drawing at 1:1, so you can measure the lines; accept it only if length, width and thickness agree with the published size within 0.15 mm). Give the source of every number. For anything the maker does not publish, ask me to measure it with a ruler, and wait for my answer. "Top" is the earpiece end. You need:
  L, W, T        length, width, thickness without the camera
  RC             corner radius of the outline. If the maker gives points of the curve, use the largest circle that stays outside them. If nothing is known, ask me for the longest corner-to-corner diagonal D, solve D = hypot(L-2r, W-2r) + 2r, and use RC = r - 0.7
  AL, AW         length and width of the lit screen area (or the black border at the long side and at the short ends)

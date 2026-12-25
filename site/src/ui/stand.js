@@ -84,7 +84,7 @@ function source() {
   const p = state.base, s = $('source'); s.textContent = '';
   if (!p) return;
   const add = (t) => s.append(t + ' ');
-  if (data.complete.includes(p)) { add(T.apple); if (p.camSource === 'computed') add(T.camComputed); if (p.camSource === 'scaled') add(T.camScaled); }
+  if (data.complete.includes(p)) { add(p.brand === 'Samsung' ? T.samsung : T.apple); if (p.camSource === 'computed') add(T.camComputed); if (p.camSource === 'scaled') add(T.camScaled); }
   const a = document.createElement('a'); a.href = p.source; a.textContent = T.source; s.append(a);
   if (cfg.printed.includes(p.id)) s.append(' ' + T.printed);
 }
