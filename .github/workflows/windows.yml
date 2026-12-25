@@ -2,10 +2,11 @@
 name: Windows
 on: { workflow_dispatch: {}, push: { branches: [platforms] } }
 permissions: { contents: read }
+concurrency: { group: windows, cancel-in-progress: true }
 jobs:
   try:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     defaults: { run: { shell: bash, working-directory: platforms } }
     steps:
       - uses: actions/checkout@v5
@@ -16,14 +17,17 @@ jobs:
       - name: Tests without Windows parts
         run: windows/build.sh test
       - name: Build Redeck.exe
+        if: ${{ !cancelled() }}
         run: windows/build.sh
       - name: Check every part that reads
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           mkdir results | Out-Null
           Start-Process windows/build/Redeck.exe '--check','quiet' -Wait
           Copy-Item "$env:LOCALAPPDATA/Redeck/check.txt" results/; Get-Content results/check.txt
       - name: Open it, read the code from the screen and act like a phone
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           pip install --quiet opencv-python-headless
