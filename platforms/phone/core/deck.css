@@ -1049,3 +1049,4 @@
 .pd-phone .tms.list .tmb { display: none; }
 .pd-phone .tml { height: 176px; overflow-y: scroll; -webkit-overflow-scrolling: touch; } .pd-phone .tml .empty { padding: 20px 8px; }
 .pd-phone .tmv { display: flex; align-items: center; justify-content: space-between; height: 50px; margin-bottom: 6px; padding: 0 18px; border-radius: 17px; background: var(--card); font-size: 16px; font-weight: 600; } .pd-phone .tmv small { flex: none; margin-left: 12px; font-size: 13px; font-weight: 400; } .pd-phone .tmv.on { background: var(--on); color: var(--on-label); } .pd-phone .tmv.wait { opacity: .5; }
+.pd-phone .inb { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; } .pd-phone .inb .sds > div { flex-wrap: wrap; } .pd-phone .inb .sds span { flex: 1 1 130px; height: 68px; } .pd-phone .inn { margin: 0 4px; font-size: 14px; color: var(--label2); }

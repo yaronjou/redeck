@@ -30,7 +30,7 @@ async function program() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'redeck-test-')), port = 20000 + Math.floor(Math.random() * 20000) * 2, p = spawn('dotnet', [dll, dir, port], { stdio: ['pipe', 'pipe', 'inherit'] });
   const lines = readline.createInterface({ input: p.stdout })[Symbol.asyncIterator](), next = async () => (await lines.next()).value, say = l => { p.stdin.write(l + '\n'); return next(); };
   assert.equal(await next(), 'ready');
-  return { dir, port, ca: fs.readFileSync(path.join(dir, 'ca.pem')), openPairing: s => say(`pair ${s ?? ''}`.trim()), lock: v => say(v ? 'lock' : 'unlock'), from: a => say('from ' + a), stop: () => { p.kill('SIGKILL'); lines.return?.(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); } };
+  return { dir, port, ca: fs.readFileSync(path.join(dir, 'ca.pem')), openPairing: s => say(`pair ${s ?? ''}`.trim()), lock: v => say(v ? 'lock' : 'unlock'), from: a => say('from ' + a), editor: () => say('editor'), stop: () => { p.kill('SIGKILL'); lines.return?.(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); } };
 }
 
 before(async () => {
@@ -127,6 +127,17 @@ test('codes are kept as a hash only', mine, () => assert.ok(!fs.readFileSync(pat
 test('music answers at once when it changes', mine, async () => {
   const v = (await call('GET', '/v1/music?v=-1')).json.v, waiting = call('GET', `/v1/music?v=${v}`);
   await call('POST', '/v1/media', { body: { cmd: 'next' } }); assert.notEqual((await waiting).json.v, v);
+});
+test('the page editor works on this computer only', mine, async () => {
+  let who = '127.0.0.1'; const d = !dll && fs.mkdtempSync(path.join(os.tmpdir(), 'redeck-test-')), h = !dll && createHost({ dir: d, from: () => who });
+  if (h) await new Promise(r => h.plain.listen(0, '127.0.0.1', r));
+  const link = h ? h.editor(0) : await own.editor(), code = /#k=([\w-]{43})$/.exec(link)[1], base = `http://127.0.0.1:${h ? h.plain.address().port : own.port + 1}/v1`;
+  const get = (p, k = code) => fetch(base + p, { headers: { Authorization: `Bearer ${k}` } }).then(r => r.status);
+  try {
+    assert.equal(await get('/layout'), 200); assert.equal(await get('/clients'), 200); assert.equal(await get('/layout', 'x'.repeat(43)), 401);
+    assert.equal((await call('GET', '/v1/layout', { auth: code })).status, 401, 'not over the network port');
+    who = '192.168.1.50'; if (!h) await own.from(who); assert.equal(await get('/layout'), 403);
+  } finally { if (h) { h.plain.close(); h.plain.closeAllConnections(); fs.rmSync(d, { recursive: true }); } else await own.from('127.0.0.1'); }
 });
 test('only home addresses', () => {
   for (const a of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.9', '::ffff:192.168.1.9', '169.254.1.1', '::1', 'fe80::1', 'fd12::1']) assert.ok(isHome(a), a);

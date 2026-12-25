@@ -512,6 +512,12 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
             let bt = Stats.bluetooth()
             server.queue.async { conn.respondJSON(bt) }
         }
+    case ("GET", "/inputs"):   // the inputs of the external monitors
+        guard !macLocked() else { return conn.respond(400, text: "not now") }
+        MonitorInputs.shared.list { r in server.queue.async { conn.respondJSON(r) } }
+    case ("POST", "/inputs"):
+        guard !macLocked(), let id = p["monitor"], let input = Int(p["input"] ?? ""), (1...255).contains(input) else { return conn.respond(400, text: "not now") }
+        MonitorInputs.shared.set(id, input) { r in server.queue.async { conn.respondJSON(r) } }
     case ("GET", "/sound"):   // full=1 also opens the Mac's Sound menu for a moment: AirPods' settings and speakers that aren't connected
         let outs = MacControls.outputs()
         guard p["full"] == "1", !macLocked() else { return conn.respondJSON(["ok": true, "outputs": outs]) }

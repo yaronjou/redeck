@@ -31,8 +31,9 @@ const layout = () => ({
   ] } },
 });
 
+const MONITORS = [{ id: 'm1', name: 'Demo 27', now: 15, inputs: [{ id: 15, name: 'DisplayPort' }, { id: 17, name: 'HDMI 1' }, { id: 18, name: 'HDMI 2' }] }, { id: 'm2', name: 'Demo 24', now: 17, inputs: [{ id: 17, name: 'HDMI 1' }, { id: 27, name: 'USB-C' }] }];
 const VOICE = ['Lounge', 'Game Night', 'Study Room', 'Music', 'Away'].map((name, i) => ({ id: String(100 + i), name }));
-const all = Object.fromEntries(['apps', 'music', 'volume', 'outputs', 'mixer', 'micmute', 'brightness', 'dark', 'awake', 'display', 'focus', 'windows', 'screenshot', 'calendar', 'meeting', 'sessions', 'approvals', 'usage', 'timer', 'notifications', 'status'].map(f => [f, { state: 'on' }]));
+const all = Object.fromEntries(['apps', 'music', 'volume', 'outputs', 'mixer', 'micmute', 'brightness', 'inputs', 'dark', 'awake', 'display', 'focus', 'windows', 'screenshot', 'calendar', 'meeting', 'sessions', 'approvals', 'usage', 'timer', 'notifications', 'status'].map(f => [f, { state: 'on' }]));
 const PROFILES = {
   mac: { name: 'Studio', os: 'macos', features: { ...all, timer: { state: 'on', systemClock: true } } },
   windows: { name: 'Studio PC', os: 'windows', features: { ...without(all, ['focus']), timer: { state: 'on', systemClock: false }, calendar: { state: 'setup', reason: 'Choose a calendar in Redeck on the computer' } } },
@@ -117,6 +118,8 @@ export function computer(profile = 'mac') {
     },
     join(key) { const e = events().find(x => x.key === key && x.join); return e ? { ok: true, service: e.join } : null; },
     discord() { S.meeting = { app: 'Discord', since: Date.now(), mic: true, deaf: false, channel: 'Lounge', has: ['channel', 'deaf', 'leave', 'mic'] }; },
+    inputs() { return { ok: true, monitors: MONITORS, silent: 1 }; },
+    setInput(b) { const m = MONITORS.find(m => m.id === b.monitor); if (!m || !m.inputs.some(i => i.id === b.input)) return { ok: false, error: m ? 'no-input' : 'gone' }; m.now = b.input; return { ok: true }; },
     channels() { return { ok: true, now: S.meeting?.app ? VOICE.find(c => c.name === S.meeting.channel)?.id : null, channels: S.meeting?.app ? VOICE : [] }; },
     move(id) { const c = VOICE.find(c => c.id === id); if (!c || !S.meeting?.app) return { ok: false, error: 'no-channel' }; S.meeting.channel = c.name; return { ok: true, meeting: S.meeting }; },
     meeting(press) {

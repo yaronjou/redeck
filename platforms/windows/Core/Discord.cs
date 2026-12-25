@@ -176,6 +176,7 @@ public sealed class Discord
             Drop(); if (await open() is not { } s) return "Discord is not open on this computer.";
             using var l = new DiscordLine(s); JsonNode? said;
             try { await l.Hello(id); said = await l.Ask("AUTHORIZE", new() { ["client_id"] = id, ["scopes"] = new JsonArray("rpc") }, 120); }
+            catch (DiscordRefused e) when (e.Message.Contains("redirect_uri")) { return $"On Discord’s page, open OAuth2, add {Redirect} under Redirects and choose Save Changes. Then connect again."; }   // what Discord says when none is saved
             catch (DiscordRefused e) { return $"Discord refused: {(e.Message == "" ? "no reason given" : e.Message)}"; }
             catch (Exception e) when (Broken(e)) { return "Discord did not answer. Look for its question and choose Authorize."; }
             var j = await tokens(new() { ["client_id"] = id, ["client_secret"] = key, ["grant_type"] = "authorization_code", ["code"] = said.Text("code"), ["redirect_uri"] = Redirect });

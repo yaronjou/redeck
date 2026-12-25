@@ -169,6 +169,7 @@
     channel: '<path d="M4 8h13M13.5 4.500L17 8l-3.500 3.500M20 16H7M10.500 12.500L7 16l3.500 3.500"/>',
     bubble: '<path d="M12 4.5c4.7 0 8 3 8 6.8s-3.3 6.8-8 6.8c-1 0-2-.1-2.9-.4L5 19.5l1.2-3.4C4.8 14.9 4 13.2 4 11.3 4 7.5 7.3 4.5 12 4.5z"/>',
     desktop: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>',
+    input: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20M7.5 10.500h8M12.800 7.800l2.700 2.700-2.700 2.700"/>',
     inhdmi1: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><text x="12" y="13.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif" fill="currentColor" stroke="none">H1</text>',
     inhdmi2: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><text x="12" y="13.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif" fill="currentColor" stroke="none">H2</text>',
     indp: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><text x="12" y="13.2" text-anchor="middle" font-size="7.5" font-weight="700" font-family="-apple-system,Helvetica,Arial,sans-serif" fill="currentColor" stroke="none">DP</text>',
@@ -250,10 +251,11 @@
     sleep:      { label: 'Display Sleep', g: 'sleep' },
     rest:       { label: 'Screen Off', g: 'moon' },
     screenshot: { label: 'Screenshot', g: 'shot' },
-    inhdmi1:    { label: 'Monitor HDMI 1', g: 'inhdmi1' },
-    inhdmi2:    { label: 'Monitor HDMI 2', g: 'inhdmi2' },
-    indp:       { label: 'Monitor DisplayPort', g: 'indp' },
-    inusbc:     { label: 'Monitor USB-C', g: 'inusbc' },
+    inhdmi1:    { label: 'Monitor HDMI 1', g: 'inhdmi1', old: true },
+    inhdmi2:    { label: 'Monitor HDMI 2', g: 'inhdmi2', old: true },
+    indp:       { label: 'Monitor DisplayPort', g: 'indp', old: true },
+    inusbc:     { label: 'Monitor USB-C', g: 'inusbc', old: true },
+    inputs:     { label: 'Monitor Input', g: 'input', modern: true },
     cam:        { label: 'Camera → Mac', g: 'cam', modern: true },
     mic:        { label: 'Mic → Mac', g: 'mic', modern: true }
   };
@@ -491,6 +493,7 @@
           if (name === 'inusbc') deckToast('Turn the other device off: the monitor comes back to the Mac by itself');
           else deckToast(/true/.test(t) ? PD.ACTIONS[name].label : 'No external monitor answered');
         }); break;
+      case 'inputs': if (PD.current && PD.current.kind === 'phone') PD.current.inputSheet(); else deckToast('Switch monitor inputs from the iPhone'); break;
       case 'cam': PD.media.toggleCam(); break;
       case 'mic': PD.media.toggleMic(); break;
     }
@@ -2009,7 +2012,7 @@
   // ---------- Mac controls as named tiles, one or two cells wide
   var CT = {
     focus: ['Focus', 'On or off'], dark: ['Dark Mode'], awake: ['Keep Awake'], micmute: ['Microphone'], leftright: ['Split View'], fill: ['Full Screen'],
-    screenshot: ['Screenshot'], sleep: ['Sleep Display', 'The Mac stays on'], rest: ['Screen Off', 'This iPhone'], audioout: ['Sound Output', 'Tap to switch'], speedtest: ['Speed Test'], playpause: ['Play'], prev: ['Previous'], next: ['Next']
+    screenshot: ['Screenshot'], sleep: ['Sleep Display', 'The Mac stays on'], rest: ['Screen Off', 'This iPhone'], audioout: ['Sound Output', 'Tap to switch'], inputs: ['Monitor Input', 'Tap to switch'], speedtest: ['Speed Test'], playpause: ['Play'], prev: ['Previous'], next: ['Next']
   };
   function controlTile(it, box, ac) {
     var wide = PD.sizeOf(it)[0] > 1, c = CT[it.a] || [ac.label], node = el('div', 'key ct' + (wide ? ' wd' : '') + (ac.alert ? ' alert' : ''));
@@ -2118,6 +2121,7 @@
     this.draw();
     if (gal) { this.root.appendChild(gal); gb.scrollTop = at; }   // the Add list stays open when the keyboard comes or goes
     if (this.waEl) { this.root.appendChild(this.waScrim); this.root.appendChild(this.waEl); }
+    if (this.inEl) this.root.appendChild(this.inEl);
     if (this.talkEl) { this.root.appendChild(this.talkScrim); this.root.appendChild(this.talkEl); }   // drawing empties the page: keep an open sheet
   };
   Deck.prototype.draw = function () {
@@ -2454,6 +2458,7 @@
     node.addEventListener('click', function () { if (!self.arranging && run && !self.menuEl) run(); });
   };
 
+  function can(it) { return !PD.usable || PD.usable(it); }   // the Windows page says what its computer can't do
   function onTap(node, fn) {   // tap that never reaches the item underneath
     node.addEventListener('touchstart', function (e) { e.stopPropagation(); });
     node.addEventListener('touchmove', function (e) { e.stopPropagation(); });
@@ -2782,7 +2787,7 @@
     var self = this, picking = this.galPick && tab === 'projects'; this.closeGallery(); this.galPick = picking;
     tab = tab || 'widgets';
     var gal = this.galEl = el('div', 'gal');
-    gal.innerHTML = '<div class="gh"><div class="gseg"><span data-t="widgets">Widgets</span><span data-t="controls">Controls</span><span data-t="apps">Apps</span><span data-t="projects">Projects</span></div><div class="gx">Done</div></div>' +
+    gal.innerHTML = '<div class="gh"><div class="gseg"><span data-t="widgets">Widgets</span><span data-t="controls">Controls</span><span data-t="apps">Apps</span>' + (can({ t: 'project' }) ? '<span data-t="projects">Projects</span>' : '') + '</div><div class="gx">Done</div></div>' +
       (tab === 'apps' ? '<input class="gf" placeholder="Search apps" autocorrect="off" autocapitalize="none">' : '') + '<div class="gb"></div>';
     this.root.appendChild(gal);
     if (this.galPick) q(gal, '.gseg').innerHTML = '<span class="on">Open in Claude Code</span>';
@@ -2795,12 +2800,12 @@
     function fill(filter) {
       var html = [];
       if (tab === 'widgets') each(Object.keys(PD.WIDGETS), function (k) {
-        var w = PD.WIDGETS[k]; if (w.modern && !PD.modern) return;
+        var w = PD.WIDGETS[k]; if (w.modern && !PD.modern || !can({ t: 'w', w: k })) return;
         html.push('<div class="gw row"><span class="ge">' + PD.widgetIcon(k) + '</span><div class="grow"><b>' + esc(w.label) + '</b><small>' + esc(w.desc) + '</small></div><div class="gsz">' +
           PD.SIZE_ORDER.filter(function (sz) { return w.sizes.indexOf(sz) >= 0; }).map(function (sz) { return '<span data-add="w:' + k + ':' + sz + '">' + PD.SIZE_NAMES[sz] + '</span>'; }).join('') + '</div></div>');
       });
       if (tab === 'controls') each(Object.keys(PD.ACTIONS), function (k) {
-        var a = PD.ACTIONS[k]; if (a.modern && !PD.modern) return;
+        var a = PD.ACTIONS[k]; if (a.old || a.modern && !PD.modern || !can({ t: 'action', a: k })) return;
         html.push('<div class="gk" data-add="a:' + k + '"><div class="gi">' + icon(G[a.g]) + '</div><span>' + esc(a.label) + '</span></div>');
       });
       if (tab === 'projects') {
@@ -2812,7 +2817,7 @@
       }
       if (tab === 'apps') {
         var f = (filter || '').toLowerCase(), n = 0, lazy = 'loading' in HTMLImageElement.prototype;
-        if (!f || 'claude'.indexOf(f) >= 0) html.push('<div class="ga row" data-add="c:"><span class="gi" style="background:#d97757;color:#fff">' + icon(G.waveform) + '</span><span>Talk to Claude</span></div>');
+        if (can({ t: 'claude' }) && (!f || 'claude'.indexOf(f) >= 0)) html.push('<div class="ga row" data-add="c:"><span class="gi" style="background:#d97757;color:#fff">' + icon(G.waveform) + '</span><span>Talk to Claude</span></div>');
         each(PD.launcher.all, function (a) {
           if (f && a.name.toLowerCase().indexOf(f) < 0) return;
           if (n++ > 60 && !lazy) return;   // an old phone can't hold hundreds of icons: it has the search
@@ -3147,6 +3152,38 @@
   var SOUND = { airpods: '<path d="M8.500 4a3.500 3.500 0 0 0-3.500 3.500C5 9.600 6.400 11 8 11v7a1.500 1.500 0 0 0 3 0V6.500A2.500 2.500 0 0 0 8.500 4zM15.500 4A3.500 3.500 0 0 1 19 7.500c0 2.100-1.400 3.500-3 3.500v7a1.500 1.500 0 0 1-3 0V6.500A2.500 2.500 0 0 1 15.500 4z"/>',
     mac: '<rect x="4" y="5" width="16" height="11" rx="1.800"/><path d="M2 19h20"/>', screen: '<rect x="3" y="4" width="18" height="12" rx="1.800"/><path d="M9 20h6M12 16v4"/>' };
   function soundIcon(n) { return icon(/airpods|headphone|buds/i.test(n) ? SOUND.airpods : /^MacBook|^Mac Sp/i.test(n) ? SOUND.mac : /speaker|homepod|חדר/i.test(n) ? G.audioout : SOUND.screen); }
+  // Which cable each monitor shows. Each monitor is asked what it has.
+  Deck.prototype.inputSheet = function () {
+    var self = this, e = this.inEl, mons = null, silent = 0, busy = '';
+    function close() { var n = self.inEl; self.inEl = null; if (!n) return; n.className += ' bye'; setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 260); }
+    if (e) { close(); return; }
+    this.touched = Date.now();
+    e = this.inEl = el('div', 'tms sd', '<div class="tmh"><b>Monitor Input</b><span class="tmt"></span><span class="tmc press" aria-label="Close">' + icon('<path d="M6 6l12 12M18 6 6 18"/>') + '</span></div><div class="inb"></div>');
+    each(['touchstart', 'touchmove', 'touchend', 'mousedown', 'wheel'], function (n) { e.addEventListener(n, function (v) { v.stopPropagation(); self.touched = Date.now(); }); });
+    tap(q(e, '.tmc'), close);
+    function say(t) { q(e, '.tmt').textContent = t; }
+    function load() { api.json('/inputs', '', function (j) { if (self.inEl !== e) return; busy = ''; mons = j && j.monitors || []; silent = j && j.silent || 0; paint(); }); }
+    function paint() {
+      var b = q(e, '.inb');
+      b.innerHTML = !mons ? '<div class="sdn">Asking the monitors…</div>' : !mons.length ? '<div class="sdn">No monitor answered.<br>Turn on DDC/CI in the monitor’s own menu. Some docks and adapters don’t pass it on: then connect the monitor directly.</div>' :
+        mons.map(function (m) { return '<div class="sds"><b>' + esc(m.name) + '</b><div>' + m.inputs.map(function (i) { return '<span class="press' + (i.id === m.now ? ' on' : '') + (busy === m.id + '/' + i.id ? ' wait' : '') + '">' + esc(i.name) + '</span>'; }).join('') + '</div></div>'; }).join('') +
+        (silent ? '<div class="inn">' + (silent === 1 ? 'One monitor doesn’t answer.' : silent + ' monitors don’t answer.') + '</div>' : '');
+      var spans = b.querySelectorAll('.sds span'), n = 0;
+      each(mons || [], function (m) { each(m.inputs, function (i) { (function (s) { tap(s, function () { if (i.id !== m.now) go(m, i); }); })(spans[n++]); }); });
+    }
+    function go(m, i) {
+      if (busy) return; busy = m.id + '/' + i.id; say(''); paint();
+      api.post('/inputs', { monitor: m.id, input: i.id }, function (s, t) {
+        var j = {}; try { j = JSON.parse(t); } catch (x) {}
+        if (self.inEl !== e) return;
+        if (!j.ok) { busy = ''; paint(); say(j.error === 'gone' ? 'This monitor is not connected now' : 'The monitor did not switch'); return; }
+        // What it shows now is asked again: some monitors accept the request and do nothing, others stop answering once they show another computer.
+        setTimeout(load, 2500);
+      });
+    }
+    paint(); load();
+    this.root.appendChild(e);
+  };
   Deck.prototype.soundSheet = function () {
     var self = this, e = this.sdEl, st = { devices: null, outputs: [], busy: '' };
     function close() { var n = self.sdEl; self.sdEl = null; if (!n) return; n.className += ' bye'; setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 260); }
@@ -3334,6 +3371,7 @@
     if (this.tmEl && this.tmPaint) this.tmPaint();
     if (this.jnEl && this.jnPaint) this.jnPaint();
     if (this.sdEl && Date.now() - this.touched > 60000) this.soundSheet();
+    if (this.inEl && Date.now() - this.touched > 60000) this.inputSheet();
     if (this.tfEl || this.jnEl || this.tmEl || this.apEl || this.restMode || this.sleepEl || this.arranging || this.talkEl || this.waEl) return;
     if (Date.now() - (this.touched || (this.touched = Date.now())) > (this.isLocked ? Math.min(30000, REST_AFTER) : REST_AFTER)) this.rest('clock');
   };

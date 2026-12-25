@@ -25,12 +25,18 @@ public sealed partial class Server : IAsyncDisposable
     /// <summary>For the hook on this computer. It lies in the data folder, which other accounts can't open.</summary>
     public string HookCode { get; }
     private readonly IComputer pc; private readonly Store store; private readonly WebApplication app; private long phoneSeen;
+    /// <summary>For the page editor on this computer: new with every start, and good only from this computer itself.</summary>
+    private readonly string editor = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, JsonObject> clients = new();
+    public string EditorLink() => $"http://localhost:{Port + 1}/studio#k={editor}";
+    private bool IsEditor(HttpContext c, string? token) => token is not null && c.Connection.LocalPort == Port + 1 && From(c.Connection) is { } a && IPAddress.IsLoopback(a)
+        && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(token), System.Text.Encoding.UTF8.GetBytes(editor));
     /// <summary>For tests: pretends the caller has another address.</summary>
     public Func<ConnectionInfo, IPAddress?> From = c => c.RemoteIpAddress;
 
     private static readonly Dictionary<string, string> Pages = new()
     {
-        ["/"] = "index.html", ["/setup"] = "setup.html", ["/index.html"] = "index.html", ["/setup.js"] = "setup.js", ["/deck.js"] = "deck.js", ["/deck.css"] = "deck.css", ["/phone.css"] = "phone.css", ["/glyphs.js"] = "glyphs.js",
+        ["/"] = "index.html", ["/setup"] = "setup.html", ["/index.html"] = "index.html", ["/setup.js"] = "setup.js", ["/studio"] = "studio.html", ["/deck.js"] = "deck.js", ["/deck.css"] = "deck.css", ["/phone.css"] = "phone.css", ["/glyphs.js"] = "glyphs.js",
         ["/client.js"] = "client.js", ["/start.js"] = "start.js", ["/manifest.json"] = "manifest.json", ["/icon.svg"] = "icon.svg", ["/icon.png"] = "icon.png"
     };
     private static readonly Dictionary<string, string> Types = new() { [".html"] = "text/html; charset=utf-8", [".js"] = "text/javascript; charset=utf-8", [".css"] = "text/css; charset=utf-8", [".svg"] = "image/svg+xml", [".png"] = "image/png", [".json"] = "application/manifest+json" };
@@ -105,7 +111,8 @@ public sealed partial class Server : IAsyncDisposable
         // Pictures in a page can't carry the header, so for them alone the cookie counts, or the code in the address: a browser gives the page no cookie inside the Mac's deck.
         if (token is null && route.Key is "GET /icon" or "GET /artwork") token = q.Query["k"].ToString() is { Length: 43 } given ? given : q.Cookies["redeck"] is { Length: 43 } cookie ? cookie : null;
         var phone = token is null ? null : Phones.Find(token);
-        if (!route.Open && phone is null) { await Fail(c, 401, "unpaired", "Pair this phone first"); return; }
+        var editing = IsEditor(c, token);
+        if (!route.Open && phone is null && !editing) { await Fail(c, 401, "unpaired", "Pair this phone first"); return; }
 
         JsonObject body = [];
         if (route.Method is "POST" or "PUT")
@@ -137,13 +144,15 @@ public sealed partial class Server : IAsyncDisposable
 
         switch (route.Key)
         {
-            case "DELETE /pair": Phones.Remove(phone!.Id); await Json(c, Reply.Ok.Json!); return;
+            case "DELETE /pair": if (phone is not null) Phones.Remove(phone.Id); await Json(c, Reply.Ok.Json!); return;
             case "GET /info": Cookie(c, token!); await Json(c, new JsonObject { ["protocol"] = Versions(), ["host"] = new JsonObject { ["id"] = Phones.ComputerId, ["name"] = pc.Name, ["os"] = pc.Os, ["version"] = typeof(Server).Assembly.GetName().Version?.ToString(3) }, ["features"] = pc.Features() }); return;
             case "GET /state":
-                Interlocked.Exchange(ref phoneSeen, Environment.TickCount64);
+                if (!editing) Interlocked.Exchange(ref phoneSeen, Environment.TickCount64);
+                if (body.Text("dev") is "phone" or "tablet") clients[body.Text("dev")] = new() { ["at"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["page"] = body.Number("page") ?? 0, ["w"] = body.Number("w") ?? 0, ["h"] = body.Number("h") ?? 0 };
                 var s = pc.State(); s["layout"] = store.Version("layout"); s["locked"] = locked; s["approvals"] = Approvals.Waiting();
                 if (locked || pc.Locked) { s["locked"] = true; foreach (var k in s.Select(x => x.Key).Where(k => !v1.LockedState.Contains(k)).ToArray()) s.Remove(k); }
                 await Json(c, s); return;
+            case "GET /clients": await Json(c, new JsonObject(clients.Select(x => KeyValuePair.Create(x.Key, (JsonNode?)x.Value.DeepClone())))); return;
             case "GET /layout": await Json(c, store.ReadJson("layout") ?? pc.DefaultLayout()); return;
             case "PUT /layout": store.WriteJson("layout", body); await Json(c, new JsonObject { ["ok"] = true, ["version"] = store.Version("layout") }); return;
             case "POST /approval": await Json(c, new JsonObject { ["ok"] = Approvals.Answer((string)body["id"]!, (bool)body["ok"]!) }); return;

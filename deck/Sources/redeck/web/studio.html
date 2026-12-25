@@ -655,6 +655,7 @@ function renderLib() {
     });
   } else {
     Object.entries(PD.ACTIONS).forEach(([k, a]) => {
+      if (a.old) return;
       if (q && !a.label.toLowerCase().includes(q)) return; n++;
       grid.appendChild(libItem(`<div class="g"><svg viewBox="0 0 24 24">${PD.GLYPHS[a.g]}</svg></div><span>${PD.esc(a.label)}</span>`, { t: 'action', a: k }));
     });

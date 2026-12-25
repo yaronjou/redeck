@@ -10,6 +10,7 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
     private readonly Apps apps = new(); private readonly Desktop desktop = new(); private readonly Teams teams = new(); private readonly Agenda agenda = new(); private readonly ClaudeCode claude = new(Home); private readonly Usage usage = new(Home, store); private readonly FocusTimer timer = new(ring);
     private Sound? sound; private Music? music; private CalendarSource? calendar;
     public Discord Discord { get; } = DiscordLink.Make(store);
+    private readonly MonitorInputs inputs = new();
     private Sound Mixer => sound ??= new(apps);
     public CalendarSource Calendar => calendar ??= new(store, agenda);
     public string Name => Environment.MachineName;
@@ -33,7 +34,7 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
     private JsonObject Ask()
     {
         var f = new JsonObject(); void On(string n, bool there = true, string? setup = null) { if (there) f[n] = setup is null ? new JsonObject { ["state"] = "on" } : new JsonObject { ["state"] = "setup", ["reason"] = setup }; }
-        foreach (var n in new[] { "apps", "dark", "awake", "display", "windows", "screenshot", "timer", "status" }) On(n);
+        foreach (var n in new[] { "apps", "dark", "awake", "display", "windows", "screenshot", "timer", "status", "inputs" }) On(n);
         var hears = Sound.Volume() is not null; foreach (var n in new[] { "volume", "outputs", "mixer" }) On(n, hears);   // a computer without any speaker
         On("music", music?.Problem is null); On("micmute", Sound.MicMuted() is not null); On("brightness", screen.Brightness is not null); On("meeting", Discord.Ready || apps.All().Values.Any(v => v.StartsWith("Microsoft Teams")));
         On("calendar", true, Calendar.Working ? null : Calendar.Problem ?? "Set up a calendar on the computer"); On("sessions", claude.Installed); On("usage", claude.Installed); On("approvals", claude.Installed);
@@ -68,6 +69,8 @@ internal sealed class WindowsComputer(Store store, Screen screen, Action ring) :
         "POST /control" => Control(b.Text("cmd"), b.Number("value")),
         "POST /join" => agenda.Link(b.Text("key")) is { } l ? new Reply(new JsonObject { ["ok"] = l.Service == "Teams" ? await Task.Run(() => teams.Open(l.Url), cancel) : Shell.Open(l.Url), ["service"] = l.Service }) : null,
         "POST /meeting" when b.Text("press") != "join" && teams.Now is null && Discord.Now is not null => await Discord.Press(b.Text("press")),
+        "GET /inputs" => await Task.Run(inputs.List, cancel),
+        "POST /inputs" => await Task.Run(() => inputs.Switch(b.Text("monitor"), (int)(b.Number("input") ?? 0)), cancel),
         "GET /channels" => await Discord.Channels(),
         "POST /channels" => await Discord.Move(b.Text("id")),
         "POST /meeting" => await Task.Run(() => b.Text("press") == "join" ? teams.Enter() : teams.Press(b.Text("press")), cancel),

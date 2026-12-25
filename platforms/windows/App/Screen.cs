@@ -80,7 +80,7 @@ internal sealed class Screen : System.Windows.Forms.NativeWindow
     private static double? Monitors(double? set)
     {
         double? first = null;
-        Native.EnumDisplayMonitors(0, 0, (m, _, _, _) =>
+        lock (MonitorInputs.Line) Native.EnumDisplayMonitors(0, 0, (m, _, _, _) =>
         {
             if (!Native.GetNumberOfPhysicalMonitorsFromHMONITOR(m, out var n) || n == 0) return true;
             var a = new Native.PhysicalMonitor[n]; if (!Native.GetPhysicalMonitorsFromHMONITOR(m, n, a)) return true;

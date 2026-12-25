@@ -8,7 +8,7 @@
   var WIDGET = { clock: '-', music: 'music', volume: 'volume', controls: 'volume', brightness: 'brightness', mixer: 'mixer', calendar: 'calendar', claudecode: 'sessions', quota: 'sessions',
     usage: 'usage', timer: 'timer', notifications: 'notifications', mac: 'status', batteries: 'status' };
   var ACTION = { dark: 'dark', awake: 'awake', micmute: 'micmute', focus: 'focus', leftright: 'windows', fill: 'windows', playpause: 'music', prev: 'music', next: 'music', volup: 'volume', voldown: 'volume',
-    audioout: 'outputs', briup: 'brightness', bridown: 'brightness', sleep: 'display', rest: '-', screenshot: 'screenshot' };
+    audioout: 'outputs', briup: 'brightness', bridown: 'brightness', sleep: 'display', rest: '-', inputs: 'inputs', screenshot: 'screenshot' };
 
   var Client = root.DeckClient = { info: null, hidden: {} };
 
@@ -59,7 +59,7 @@
   // ---------------------------------------------------------------- what this computer can do
   function state(feature) { return feature === '-' ? 'on' : ((Client.info || {}).features || {})[feature] ? Client.info.features[feature].state : 'none'; }
   function wants(it) { return it.t === 'app' ? 'apps' : it.t === 'w' ? WIDGET[it.w] : it.t === 'action' ? ACTION[it.a] : null; }
-  Client.usable = function (it) { var f = wants(it); return !!f && state(f) !== 'none'; };
+  PD.usable = Client.usable = function (it) { var f = wants(it); return !!f && state(f) !== 'none'; };
 
   /** Takes out what the computer cannot do. A page keeps its places when nothing on it was taken out; otherwise the rest closes up. */
   Client.fit = function (layout) {
@@ -120,6 +120,9 @@
     'GET /sound': ['GET', '/outputs', null, same],
     'POST /sound': ['POST', '/outputs', bare, same],
     'POST /control': ['POST', '/control', function (p) { return num(p, 'value'); }, same],
+    'GET /clients': ['GET', '/clients', null, same],
+    'GET /inputs': ['GET', '/inputs', null, same],
+    'POST /inputs': ['POST', '/inputs', function (p) { return num(p, 'input'); }, same],
     'POST /join': ['POST', '/join', same, same],
     'POST /teams': ['POST', '/meeting', same, function (j) { j.teams = j.meeting; return j; }],
     'GET /channels': ['GET', '/channels', null, same],
@@ -150,7 +153,7 @@
     if (!R) { setTimeout(function () { cb(404, ''); }, 0); return; }
     var b = method === 'GET' ? null : type === 'application/json' ? JSON.parse(body) : pairs(body);
     if (b && R[2]) b = R[2](b);
-    var keep = path === '/music' || path === '/sound' ? query : '';
+    var keep = path === '/music' || path === '/sound' || path === '/stats' ? query : '';
     send(R[0], R[1] + (keep ? '?' + keep : ''), b, function (s, j) { cb(s, s === 200 && j ? JSON.stringify(R[3](j)) : j ? JSON.stringify({ ok: false, error: j.error && j.error.code }) : ''); }, timeout);
   };
 

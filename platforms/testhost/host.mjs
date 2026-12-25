@@ -33,7 +33,7 @@ function wrong(rules = {}, given) {
 /** A page elsewhere could point its own name at this computer; only the computer's own kinds of names are answered. */
 function ownName(host = '') { const h = host.replace(/:\d+$/, ''); return h === 'localhost' || /^[a-z0-9-]{1,63}\.local$/i.test(h) || (/^[\d.]+$/.test(h) && isHome(h)); }
 
-const PAGES = { '/': 'index.html', '/index.html': 0, '/setup': 'setup.html', '/setup.js': 0, '/deck.js': 0, '/deck.css': 0, '/phone.css': 0, '/glyphs.js': 0, '/client.js': 0, '/start.js': 0, '/manifest.json': 0, '/icon.svg': 0, '/icon.png': 0 };
+const PAGES = { '/': 'index.html', '/index.html': 0, '/setup': 'setup.html', '/setup.js': 0, '/studio': 'studio.html', '/deck.js': 0, '/deck.css': 0, '/phone.css': 0, '/glyphs.js': 0, '/client.js': 0, '/start.js': 0, '/manifest.json': 0, '/icon.svg': 0, '/icon.png': 0 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/manifest+json' };
 
 export function createHost({ profile = 'mac', dir, webRoot, names = [], from = req => req.socket.remoteAddress } = {}) {
@@ -41,7 +41,7 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
   const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { id: randomBytes(8).toString('hex'), phones: [] };
   const keep = () => fs.writeFileSync(file, JSON.stringify(saved, null, 1), { mode: 0o600 });
   keep();
-  let pairing = null;
+  let pairing = null; const editor = randomBytes(32).toString('base64url'), clients = {};   // editor: the code of the page editor on this computer itself
 
   function openPairing(seconds = V1.limits.pairSeconds) {
     pairing = { secret: randomBytes(16).toString('base64url'), typed: Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join(''), until: Date.now() + seconds * 1000, tries: 0 };
@@ -51,6 +51,7 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
   function phoneFor(req) {
     // Pictures in a page can't carry the header, so for them alone the cookie counts, or the code in the address.
     const t = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '') || (/^GET \/v1\/(icon|artwork)(\?|$)/.test(`${req.method} ${req.url}`) && (/(?:^|; )redeck=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '') || /[?&]k=([\w-]{43})(?:&|$)/.exec(req.url))); if (!t) return null;
+    if (!req.socket.encrypted && /^(::ffff:)?127\.|^::1$/.test(from(req)) && same(sha(t[1]), sha(editor))) return { id: 'editor' };
     const h = sha(t[1]); return saved.phones.find(p => same(Buffer.from(p.hash, 'hex'), h)) || null;
   }
 
@@ -107,7 +108,8 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
       case 'GET /info': {   // a home-screen page may start without the cookie: give it again
         const t = /^Bearer (.+)$/.exec(req.headers.authorization)[1]; res.setHeader('Set-Cookie', `redeck=${t}; Path=/v1/; HttpOnly; SameSite=Strict; Max-Age=34560000${req.socket.encrypted ? '; Secure' : ''}`);
       } return ok({ protocol: { min: 1, max: V1.version }, host: { id: saved.id, name: pc.name, os: pc.os, version: 'test' }, features: pc.features });
-      case 'GET /state': { const s = pc.snapshot(); return ok(s.locked ? Object.fromEntries(V1.lockedState.map(k => [k, s[k]])) : s); }
+      case 'GET /clients': return ok(clients);
+      case 'GET /state': { if (['phone', 'tablet'].includes(q.dev)) clients[q.dev] = { at: Date.now(), page: q.page || 0, w: q.w || 0, h: q.h || 0 }; const s = pc.snapshot(); return ok(s.locked ? Object.fromEntries(V1.lockedState.map(k => [k, s[k]])) : s); }
       case 'GET /layout': return ok(pc.layout());
       case 'PUT /layout': return ok(pc.saveLayout(b));
       case 'GET /apps': return ok(pc.apps());
@@ -125,6 +127,8 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
       case 'POST /meeting': return ok(pc.meeting(b.press));
       case 'GET /channels': return ok(pc.channels());
       case 'POST /channels': return ok(pc.move(b.id));
+      case 'GET /inputs': return ok(pc.inputs());
+      case 'POST /inputs': return ok(pc.setInput(b));
       case 'GET /sessions': return ok(pc.sessions());
       case 'POST /session': return ok(pc.session(b));
       case 'POST /approval': return ok(pc.approve(b.id, b.ok));
@@ -157,6 +161,7 @@ export function createHost({ profile = 'mac', dir, webRoot, names = [], from = r
   for (const s of [server, plain]) s.on('connection', c => { if (!isHome(c.remoteAddress)) c.destroy(); });
 
   return {
+    editor: port => `http://localhost:${port + 1}/studio#k=${editor}`,
     computer: pc, server, plain, ca: tls.ca, id: saved.id, openPairing, typed: () => pairing?.typed,
     /** What the code on the computer's screen holds. The secret is after #, so it is not sent until the connection is encrypted. */
     link: (host, port) => `http://${host}:${port + 1}/setup#pair=${openPairing()}`,

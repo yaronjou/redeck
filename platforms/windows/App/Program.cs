@@ -53,11 +53,18 @@ internal static class Program
         m.Add("Add Phone…", null, (_, _) => ShowAdd());
         var phones = new Forms.ToolStripMenuItem("Phones") { Enabled = server.Phones.All.Length > 0 };
         foreach (var p in server.Phones.All) { var i = new Forms.ToolStripMenuItem($"{p.Name}, added {DateTimeOffset.FromUnixTimeMilliseconds(p.Since).LocalDateTime:d MMMM}"); i.DropDownItems.Add("Remove", null, (_, _) => server.Phones.Remove(p.Id)); phones.DropDownItems.Add(i); }
-        m.Add(phones); m.Add("Calendar…", null, (_, _) => { calendar ??= new(computer.Calendar); calendar.Closed += (_, _) => calendar = null; calendar.Show(); calendar.Activate(); });
+        m.Add(phones); m.Add("Edit Pages…", null, (_, _) => EditPages()); m.Add("Calendar…", null, (_, _) => { calendar ??= new(computer.Calendar); calendar.Closed += (_, _) => calendar = null; calendar.Show(); calendar.Activate(); });
         m.Add("Discord…", null, (_, _) => { discord ??= new(computer.Discord); discord.Closed += (_, _) => discord = null; discord.Show(); discord.Activate(); });
         m.Add("Copy Claude Code Hook", null, (_, _) => { Clipboard.SetText(HookText()); tray.ShowBalloonTip(6000, "Copied", "Add it to the hooks in .claude\\settings.json in your user folder. Then permission requests also show on your phone.", Forms.ToolTipIcon.Info); });
         m.Add(new Forms.ToolStripMenuItem("Open at Login", null, (_, _) => AtLogin = !AtLogin) { Checked = AtLogin });
         m.Add(new Forms.ToolStripSeparator()); m.Add("Quit Redeck", null, async (_, _) => { await server.DisposeAsync(); Application.Current.Shutdown(); });
+    }
+    /// <summary>In a window of its own where Edge is there, otherwise in the browser.</summary>
+    private static void EditPages()
+    {
+        var link = server.EditorLink();
+        try { using var p = Process.Start(new ProcessStartInfo("msedge.exe", $"--app={link} --window-size=1320,900") { UseShellExecute = true }); }
+        catch (System.ComponentModel.Win32Exception) { Shell.Open(link); }
     }
     private static void ShowAdd() { if (server is null) return; if (add is null) { add = new(server); add.Closed += (_, _) => { add = null; server.Phones.End(); }; } add.Show(); add.Activate(); }
 

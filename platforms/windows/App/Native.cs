@@ -9,6 +9,8 @@ internal static class Native
     public delegate bool MonitorProc(nint monitor, nint dc, nint rect, nint data);
     [StructLayout(LayoutKind.Sequential)] public struct Rect { public int L, T, R, B; }
     [StructLayout(LayoutKind.Sequential)] public struct MonitorInfo { public int Size; public Rect Monitor, Work; public uint Flags; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct MonitorInfoEx { public int Size; public Rect Monitor, Work; public uint Flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct DisplayDevice { public int Size; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Text; public uint Flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct PhysicalMonitor { public nint Handle; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description; }
     [StructLayout(LayoutKind.Sequential)] public struct MemoryStatus { public uint Length, Load; public ulong TotalPhys, AvailPhys, TotalPage, AvailPage, TotalVirtual, AvailVirtual, AvailExtended; }
     [StructLayout(LayoutKind.Sequential)] public struct PowerStatus { public byte Line, Flag, Percent, Saver; public int Life, FullLife; }
@@ -37,6 +39,12 @@ internal static class Native
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(nint w, int what, ref int v, int size);
     [DllImport("user32.dll")] public static extern nint MonitorFromWindow(nint w, uint flags);
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] public static extern bool GetMonitorInfo(nint m, ref MonitorInfo i);
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)] public static extern bool GetMonitorInfoEx(nint m, ref MonitorInfoEx i);
+    [DllImport("user32.dll", EntryPoint = "EnumDisplayDevicesW", CharSet = CharSet.Unicode)] public static extern bool EnumDisplayDevices(string device, uint n, ref DisplayDevice d, uint flags);
+    [DllImport("dxva2.dll")] public static extern bool GetVCPFeatureAndVCPFeatureReply(nint m, byte code, nint type, out uint now, out uint max);
+    [DllImport("dxva2.dll")] public static extern bool SetVCPFeature(nint m, byte code, uint v);
+    [DllImport("dxva2.dll")] public static extern bool GetCapabilitiesStringLength(nint m, out uint n);
+    [DllImport("dxva2.dll")] public static extern bool CapabilitiesRequestAndCapabilitiesReply(nint m, [Out] byte[] text, uint n);
     [DllImport("user32.dll")] public static extern bool EnumDisplayMonitors(nint dc, nint clip, MonitorProc p, nint data);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint SendMessageTimeout(nint w, uint msg, nint wp, string lp, uint flags, uint ms, out nint result);
     [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")] private static extern nint SendMessageTimeout(nint w, uint msg, nint wp, nint lp, uint flags, uint ms, out nint result);

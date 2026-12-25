@@ -39,6 +39,16 @@ The Mac's deck on the phone has a **Windows** button after its pages, and the PC
 The phone talks to each computer directly. The Mac has to be on, because its deck holds the button.
 `phone/core` is a copy of the Mac's deck: after changing `deck/Sources/redeck/web`, run `node phone/build.mjs --sync`.
 
+## Edit Pages
+
+Redeck's menu next to the clock, **Edit Pages…**, opens the Mac's page editor for this computer (`phone/build.mjs` makes it from
+`deck/Sources/redeck/web/studio.html`). Its code is new with every start and works only from this computer itself.
+
+## Monitor input
+
+The control **Monitor Input** asks every monitor over DDC/CI what it has. A monitor with DDC/CI off, or behind some docks, doesn't answer. Once a
+monitor shows another computer it may stop listening to this one: then switch it back from there.
+
 ## Discord calls
 
 Redeck's menu next to the clock, **Discord…**, connects it once. Discord opens its local interface only to an application's own people, so the

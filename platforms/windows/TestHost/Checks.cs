@@ -13,8 +13,15 @@ static class Checks
     public static async Task<int> Run()
     {
         var dir = Directory.CreateTempSubdirectory("redeck-check-").FullName;
-        try { Links(); Calendar(); Sessions(Path.Combine(dir, "home")); Usage(Path.Combine(dir, "home"), Path.Combine(dir, "u")); await Timer(); await HookTrip(Path.Combine(dir, "h")); await Call(Path.Combine(dir, "d")); } finally { Directory.Delete(dir, true); }
+        try { Links(); Monitors(); Calendar(); Sessions(Path.Combine(dir, "home")); Usage(Path.Combine(dir, "home"), Path.Combine(dir, "u")); await Timer(); await HookTrip(Path.Combine(dir, "h")); await Call(Path.Combine(dir, "d")); } finally { Directory.Delete(dir, true); }
         Console.WriteLine(bad == 0 ? "All good" : $"{bad} failed"); return bad;
+    }
+
+    private static void Monitors()
+    {
+        const string caps = "(prot(monitor)type(LCD)model(Demo 27)cmds(01 02 03)vcp(02 10 14(05 08 0B)60(0F 11 12)62 8D(01 02)DF)mccs_ver(2.2))"; static string Show((int Id, string Name)[] c) => string.Join(", ", c.Select(x => $"{x.Id} {x.Name}"));
+        Is(string.Join(" ", Inputs.Listed(caps)), "15 17 18", "a monitor's inputs"); Is(Inputs.Model(caps), "Demo 27", "and its name"); Is(Inputs.Listed("vcp(60 62)").Length + Inputs.Listed("").Length + Inputs.Listed("vcp(60(").Length, 0, "a monitor that says nothing useful");
+        Is(Show(Inputs.Choices(15, [15, 17, 18])), "15 DisplayPort, 17 HDMI 1, 18 HDMI 2", "the usual numbers"); Is(Show(Inputs.Choices(5, [17, 18, 15])), "5 HDMI 1, 6 HDMI 2, 7 DisplayPort", "a monitor with its own numbers"); Is(Show(Inputs.Choices(27, [15, 17])), "15 DisplayPort, 17 HDMI 1, 27 USB-C", "the input it shows is always there");
     }
 
     private static void Links()
@@ -71,7 +78,7 @@ static class Checks
     /// <summary>A made-up Discord on a local connection: a call on a server with two voice channels and a text channel.</summary>
     private static async Task Call(string data)
     {
-        var port = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); port.Start(); bool mute = false, deaf = false; string? at = "11"; var asked = ""; var visits = 0;
+        var port = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); port.Start(); bool mute = false, deaf = false; string? at = "11"; var saved = false; var asked = ""; var visits = 0;
         async Task Serve(System.Net.Sockets.TcpClient c)
         {
             using var s = c.GetStream();
@@ -86,7 +93,7 @@ static class Checks
                     var a = j.At("args"); JsonNode? d = new JsonObject(); string? error = null;
                     switch (j.Text("cmd"))
                     {
-                        case "AUTHORIZE": d = new JsonObject { ["code"] = "c0de" }; await Send(3, new JsonObject()); break;
+                        case "AUTHORIZE": if (!saved) { error = "OAuth2 Error: invalid_request: Missing \"redirect_uri\" in request."; break; } d = new JsonObject { ["code"] = "c0de" }; await Send(3, new JsonObject()); break;
                         case "AUTHENTICATE": if (a.Text("access_token") != "good") error = "Invalid token"; break;
                         case "GET_SELECTED_VOICE_CHANNEL": d = at is null ? null : new JsonObject { ["id"] = at, ["name"] = at == "11" ? "Lounge" : "Games", ["guild_id"] = "1" }; await Send(1, new JsonObject { ["evt"] = "SOMETHING", ["nonce"] = null }); break;
                         case "GET_VOICE_SETTINGS": d = new JsonObject { ["mute"] = mute, ["deaf"] = deaf }; break;
@@ -106,6 +113,7 @@ static class Checks
         var store = new Store(data); var x = new Discord(store, Open, Token); const string id = "1234567890123456789", key = "abcdefghijklmnopqrstuvwxyz";
         Is(x.Ready, false, "Discord is not connected at first"); Is(await x.Use("abc", key) is null, false, "a wrong Client ID is noticed");
         there = false; Is(await x.Use(id, key), "Discord is not open on this computer.", "Discord is closed"); there = true;
+        Is((await x.Use(id, key))?.Contains("under Redirects"), true, "a missing redirect is explained"); saved = true;
         Is(await x.Use(id, key), null, "it connects"); await x.Look(); Is(x.Now.Text("channel"), "Lounge", "the call is seen"); Is(asked, " pong", "a ping is answered"); Is(x.Now.Yes("mic"), true, "the microphone is on");
         var began = x.Now.Number("since"); Is((await x.Press("mic")).At("meeting").Yes("mic"), false, "mute"); Is(mute, true, "really muted"); await x.Press("deaf"); Is(deaf, true, "deafen");
         await x.Press("mic"); Is((mute, deaf), (false, false), "the microphone also ends deafened");

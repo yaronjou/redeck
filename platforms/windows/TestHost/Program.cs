@@ -17,6 +17,7 @@ while (Console.ReadLine() is { } line)
         case "lock": pc.Locked = true; break;
         case "unlock": pc.Locked = false; break;
         case "from": s.From = _ => IPAddress.Parse(w[1]); break;
+        case "editor": Console.WriteLine(s.EditorLink()); continue;
         case "pair": Console.WriteLine(s.Phones.Begin(w.Length > 1 ? double.Parse(w[1]) : null)); continue;
     }
     Console.WriteLine("ok");

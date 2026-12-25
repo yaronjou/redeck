@@ -9,7 +9,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ?
 const here = path.dirname(fileURLToPath(import.meta.url)), profile = arg('as', 'mac'), port = +arg('port', 8190), lan = has('lan');
 const ip = Object.values(os.networkInterfaces()).flat().find(i => i.family === 'IPv4' && !i.internal && isHome(i.address))?.address;
 const host = createHost({ profile, names: lan && ip ? [ip] : [], dir: arg('dir', path.join(here, '.state', profile)), webRoot: path.resolve(here, '../phone/dist') });
-const show = () => console.log(`Add a phone: ${host.link(lan && ip ? ip : 'localhost', port)}\nOr type: ${host.typed()}`);
+const show = () => console.log(`Add a phone: ${host.link(lan && ip ? ip : 'localhost', port)}\nOr type: ${host.typed()}\nEdit pages: ${host.editor(port)}`);
 
 const s = host.computer.state, scenes = {
   approval: () => host.computer.ask({ project: 'demo / shop', tool: 'Bash', note: 'Run the tests', detail: 'npm test -- --run checkout' }),
