@@ -439,6 +439,8 @@
 .pd .tk-orb i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; border: 2px solid #D97757; opacity: 0; }
 .pd .talk.live .tk-orb i { -webkit-animation: pd-ring 1.4s ease-out infinite; animation: pd-ring 1.4s ease-out infinite; }
 .pd .talk.live .tk-orb i + i { -webkit-animation-delay: .7s; animation-delay: .7s; }
+.pd .talk.typing { top: 10px; -webkit-transform: none; transform: none; }
+.pd .talk.typing .tk-orb { display: none; }
 .pd .tk-h { font-size: 17px; font-weight: 600; color: var(--label); }
 .pd .tk-tx { min-height: 40px; margin: 8px 4px 14px; font-size: 15px; line-height: 1.35; color: var(--label2); }
 .pd .talk.live .tk-tx { color: var(--label); }

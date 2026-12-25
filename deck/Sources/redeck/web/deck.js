@@ -2105,6 +2105,10 @@
   };
 
   Deck.prototype.render = function () {
+    this.draw();
+    if (this.talkEl) { this.root.appendChild(this.talkScrim); this.root.appendChild(this.talkEl); }   // drawing empties the page: keep an open sheet
+  };
+  Deck.prototype.draw = function () {
     var self = this, p = this.p, dev = this.device(), r = this.root, g = this.geo = this.geometry();
     this.theme();
     px(r, { width: this.W, height: this.H });
@@ -2601,21 +2605,23 @@
   // elsewhere the sheet takes typed or keyboard-dictated text. The first message starts a new chat,
   // anything within 5 minutes continues it.
   PD.talkAt = 0;
+  // On the Home Screen, Safari offers speech recognition that starts and then never answers: type or dictate there.
+  function onHomeScreen() { return !!navigator.standalone || !!(root.matchMedia && matchMedia('(display-mode: standalone)').matches); }
   Deck.prototype.talk = function (mode) {
     // The 4S has no speech recognition of its own: the Mac listens through its microphone instead.
     if (this.kind === 'classic' && mode !== 'note' && PD.data.voice && PD.data.voice.on) { api.post('/voice', { cmd: 'listen' }, PD.refresh); return; }
-    var self = this, R = root.SpeechRecognition || root.webkitSpeechRecognition, listen = !!(R && root.isSecureContext);
+    var self = this, R = root.SpeechRecognition || root.webkitSpeechRecognition, listen = !!(R && root.isSecureContext && !onHomeScreen());
     this.closeTalk();
     var note = mode === 'note', cont = !note && mode !== 'ask' && Date.now() - PD.talkAt < 5 * 60000;
     var scrim = el('div', 'ctx-scrim'), t = el('div', 'talk');
     t.innerHTML = '<div class="tk-orb' + (note ? ' note' : '') + '"><i></i><i></i>' + icon(note ? G.note : G.claude) + '</div>' +
       '<div class="tk-h">' + (note ? 'New Note' : cont ? 'Reply to Claude' : mode === 'ask' ? 'Ask Claude' : 'Talk to Claude') + '</div>' +
-      (listen ? '<div class="tk-tx">Listening…</div>' : '<textarea class="tk-in" placeholder="Type, or use the keyboard’s dictation key"></textarea>') +
+      (listen ? '<div class="tk-tx">Listening…</div>' : '<textarea class="tk-in" dir="auto" placeholder="Type, or use the keyboard’s dictation key"></textarea>') +
       '<div class="tk-b"><span class="tk-x">Cancel</span><span class="tk-s">' + (listen ? 'Done' : 'Send') + '</span></div>' +
       (!listen && PD.modern && !root.isSecureContext ? '<div class="tk-hint">Open the secure deck to talk instead of typing.</div>' : '');
     this.root.appendChild(scrim); this.root.appendChild(t);
     this.talkEl = t; this.talkScrim = scrim;
-    var text = '', rec = null, sent = false;
+    var text = '', rec = null, sent = false, watch = null;
     function setState(cls, msg) { t.className = 'talk ' + cls; var tx = q(t, '.tk-tx'); if (tx && msg !== undefined) tx.textContent = msg; }
     function send() {
       if (sent) return;
@@ -2638,24 +2644,46 @@
         self.toast(cont ? 'Sent to Claude' : 'New conversation with Claude');
       });
     }
+    // Nothing heard, and no word from Safari either: let go of the microphone and offer the keyboard instead.
+    function useKeyboard() {
+      var old = rec; rec = null; clearTimeout(watch);
+      if (old) { old.onresult = old.onerror = old.onend = null; try { old.abort(); } catch (e) {} }
+      if (!listen || self.talkEl !== t) return;
+      listen = false;
+      var box = el('div', '', '<textarea class="tk-in" dir="auto" placeholder="Type, or use the keyboard’s dictation key"></textarea>').firstChild, tx = q(t, '.tk-tx');
+      box.value = text; tx.parentNode.replaceChild(box, tx);
+      q(t, '.tk-s').textContent = 'Send'; setState('');
+      typing();
+    }
+    function typing() {   // at the top, so the keyboard doesn't cover it
+      var inp = q(t, '.tk-in');
+      inp.onfocus = function () { t.className = 'talk typing'; };
+      inp.focus();
+    }
+    function finish() {   // Safari normally ends by itself a moment after stop()
+      rec.stop(); clearTimeout(watch);
+      watch = setTimeout(function () { if (rec) { if (text) { var said = rec; rec = null; said.onend = said.onerror = null; said.abort(); send(); } else useKeyboard(); } }, 1500);
+    }
     function start() {
-      if (!listen) { var inp = q(t, '.tk-in'); inp.focus(); return; }
+      if (!listen) { typing(); return; }
       text = ''; sent = false;
       rec = new R(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
       rec.onresult = function (e) {
         var fin = '', interim = '';
         for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else interim += e.results[i][0].transcript; }
         text = fin + interim; setState('live', text || 'Listening…');
+        if (text) clearTimeout(watch);
       };
-      rec.onerror = function (e) { setState('idle', e.error === 'not-allowed' ? 'Allow the microphone for this page in Safari.' : 'Could not hear you. Tap to try again.'); rec = null; };
-      rec.onend = function () { rec = null; if (text) send(); else if (!sent) setState('idle', 'Didn’t catch that. Tap the orb to try again.'); };
+      rec.onerror = function (e) { clearTimeout(watch); setState('idle', e.error === 'not-allowed' ? 'Allow the microphone for this page in Safari.' : 'Could not hear you. Tap to try again.'); rec = null; };
+      rec.onend = function () { rec = null; clearTimeout(watch); if (text) send(); else if (!sent) setState('idle', 'Didn’t catch that. Tap the orb to try again.'); };
       setState('live', 'Listening…');
-      rec.start();
+      watch = setTimeout(function () { if (rec && !text) useKeyboard(); }, 8000);
+      try { rec.start(); } catch (e) { useKeyboard(); }
     }
-    onTap(q(t, '.tk-orb'), function () { if (rec) rec.stop(); else start(); });
-    onTap(q(t, '.tk-x'), function () { if (rec) rec.abort(); self.closeTalk(); });
-    onTap(q(t, '.tk-s'), function () { if (rec) rec.stop(); else send(); });
-    onTap(scrim, function () { if (rec) rec.abort(); self.closeTalk(); });
+    onTap(q(t, '.tk-orb'), function () { if (rec) finish(); else start(); });
+    onTap(q(t, '.tk-x'), function () { clearTimeout(watch); if (rec) rec.abort(); self.closeTalk(); });
+    onTap(q(t, '.tk-s'), function () { if (rec) finish(); else send(); });
+    onTap(scrim, function () { clearTimeout(watch); if (rec) rec.abort(); self.closeTalk(); });
     start();   // must run inside the tap so iOS allows the mic / keyboard
   };
   // ----- WhatsApp conversation: bubbles, quick replies, reply field (voice dictation on modern devices)
@@ -2672,7 +2700,7 @@
     this.waEl = this.waScrim = null;
   };
   Deck.prototype.waPane = function (box, chat, sheet) {
-    var self = this, info = {}, R = root.SpeechRecognition || root.webkitSpeechRecognition, canTalk = !!(R && root.isSecureContext);
+    var self = this, info = {}, R = root.SpeechRecognition || root.webkitSpeechRecognition, canTalk = !!(R && root.isSecureContext && !onHomeScreen());
     clearInterval(box.timer);
     box.innerHTML = '<div class="row wa-top">' + (sheet ? '<span class="wa-x press">' + icon(G.chevleft || '<path d="M15 5l-7 7 7 7"/>') + '</span>' : '') +
       '<span class="wa-who grow ell">…</span></div><div class="wa-msgs"></div><div class="wa-quick"></div>' +
@@ -2731,7 +2759,9 @@
     this.openGallery('projects');
   };
   Deck.prototype.closeTalk = function () {
-    if (this.talkEl) { this.root.removeChild(this.talkEl); this.root.removeChild(this.talkScrim); }
+    var at = document.activeElement;
+    if (this.talkEl && at && this.talkEl.contains(at)) at.blur();   // puts the keyboard away before its field goes
+    each([this.talkEl, this.talkScrim], function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
     this.talkEl = this.talkScrim = null;
   };
 
@@ -3421,11 +3451,18 @@
     // iPad: native pixels; a home-screen web app gets a viewport shorter than the screen, so use the screen.
     function fit() {
       var cs = root.getComputedStyle(safe), ins = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
-      var iw = root.innerWidth, ih = root.innerHeight;
-      if (kind === 'tablet') {
-        var standalone = navigator.standalone || (root.matchMedia && matchMedia('(display-mode: standalone)').matches);
+      var iw = root.innerWidth, ih = root.innerHeight, at = document.activeElement;
+      // The keyboard can make the page shorter. Redrawing then would close the field being typed in: wait until it is left.
+      if (iw === fit.w && at && /^(TEXTAREA|INPUT)$/.test(at.tagName) && deck.root.contains(at)) return;
+      fit.w = iw;
+      if (kind !== 'classic') {   // a phone, too: after the keyboard closes, iOS goes on reporting a shorter page, which left a black strip
+        var standalone = onHomeScreen();
         var screenH = iw > ih ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), gap = screenH - ih;
-        ih = standalone || (gap > 0 && gap <= 40) ? Math.max(ih, screenH) : ih;
+        ih = standalone || (kind === 'tablet' && gap > 0 && gap <= 40) ? Math.max(ih, screenH) : ih;
+        if (standalone) {
+          document.documentElement.style.height = document.body.style.height = ih + 'px';
+          root.scrollTo(0, 0);   // iOS moves the page up for the keyboard and may leave it there
+        }
       }
       var aw = iw - ins.l - ins.r, ah = ih - ins.t - ins.b, portrait = ah > aw;
       var W, H, s;
@@ -3446,6 +3483,13 @@
     }
     root.addEventListener('resize', function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 60); });
     root.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+    document.addEventListener('focusout', function () { clearTimeout(fit.t); fit.t = setTimeout(fit, 400); setTimeout(settle, 900); });   // once the keyboard is gone
+    function settle() {   // the deck never scrolls as a page, so any offset is one the keyboard left behind
+      var a = document.activeElement, v = root.visualViewport;
+      if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
+      if (root.pageYOffset || (v && v.offsetTop > 0 && v.scale === 1)) root.scrollTo(0, 0);
+    }
+    root.addEventListener('scroll', function () { clearTimeout(settle.t); settle.t = setTimeout(settle, 250); });
 
     if (navigator.getBattery) navigator.getBattery().then(function (b) {
       function upd() { PD.phoneBattery = { kind: kind === 'tablet' ? 'phone' : 'phone', name: 'This device', level: Math.round(b.level * 100), charging: b.charging }; }

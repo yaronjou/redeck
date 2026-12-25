@@ -146,10 +146,12 @@ final class Music {
     private static func send(_ cmd: String, to app: String) -> Bool {
         let code: (String) -> FourCharCode = { $0.utf8.reduce(0) { $0 << 8 | FourCharCode($1) } }
         guard let id = ["playpause": "PlPs", "next": "Next", "previous": "Prev"][cmd], ["Spotify", "Music"].contains(app) else { return false }
-        let target = NSAppleEventDescriptor(bundleIdentifier: app == "Spotify" ? "com.spotify.client" : "com.apple.Music")
+        // The running copy itself: sent to the bundle ID, Spotify acts on nothing and the reply never comes, so each press took 3 seconds.
+        guard let running = NSRunningApplication.runningApplications(withBundleIdentifier: app == "Spotify" ? "com.spotify.client" : "com.apple.Music").first else { return false }
+        let target = NSAppleEventDescriptor(processIdentifier: running.processIdentifier)
         let e = NSAppleEventDescriptor(eventClass: code(app == "Spotify" ? "spfy" : "hook"), eventID: code(id), targetDescriptor: target,
                                        returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
-        return (try? e.sendEvent(options: [.waitForReply, .neverInteract], timeout: 3)) != nil
+        return (try? e.sendEvent(options: [.waitForReply, .neverInteract], timeout: 1)) != nil
     }
 
     private var pendingVolume: Double?   // guarded by lock
