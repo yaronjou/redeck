@@ -141,7 +141,7 @@ internal sealed class Apps
         try
         {
             var h = new Native.BitmapHeader { Size = Marshal.SizeOf<Native.BitmapHeader>(), Width = art, Height = -art, Planes = 1, Bits = 32 }; var small = new byte[art * art * 4]; var bits = new byte[px * px * 4];
-            if (Native.GetDIBits(dc, bitmap, 0, art, small, ref h, 0) == 0) return null;
+            if (Native.GetDIBits(dc, bitmap, 0, (uint)art, small, ref h, 0) == 0) return null;
             for (var y = 0; y < art; y++) Buffer.BlockCopy(small, y * art * 4, bits, ((y + edge) * px + edge) * 4, art * 4);
             var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(px, px, 96, 96, PixelFormats.Pbgra32, null, bits, px * 4))); using var m = new MemoryStream(); enc.Save(m); return m.ToArray();
         }
