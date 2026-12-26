@@ -1,45 +1,127 @@
-# Redeck
+<p align="center">
+  <a href="https://redeck.yaronjourno.com"><img src="docs/img/banner.png" width="100%" alt="Redeck: your old phone, back at work. A phone in a green printed stand, showing music, apps and sessions."></a>
+</p>
 
-An old iPhone on your desk becomes a control deck for your Mac: music, a volume slider for each app, meetings, a focus timer, your day, and the questions and permission requests of your Claude Code sessions. A generator makes a 3D-printable stand for your exact phone.
+<p align="center">
+  <a href="https://redeck.yaronjourno.com"><b>Website</b></a> &nbsp;·&nbsp;
+  <a href="https://redeck.yaronjourno.com/stand"><b>Make a stand</b></a> &nbsp;·&nbsp;
+  <a href="#get-started"><b>Get started</b></a> &nbsp;·&nbsp;
+  <a href="https://redeck.yaronjourno.com/he/"><b>עברית</b></a>
+</p>
 
-![A phone in the printed stand, showing the deck](docs/img/stand.jpg)
+<p align="center">
+  <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-6d8a6c?style=flat-square&labelColor=17201c">
+  <img alt="Mac: macOS 14 or later" src="https://img.shields.io/badge/Mac-macOS%2014%2B-6d8a6c?style=flat-square&labelColor=17201c">
+  <img alt="Phone: iPhone" src="https://img.shields.io/badge/phone-iPhone-6d8a6c?style=flat-square&labelColor=17201c">
+  <img alt="Network: local only" src="https://img.shields.io/badge/network-local%20only-6d8a6c?style=flat-square&labelColor=17201c">
+</p>
 
-Try the deck and make a stand: **https://redeck.yaronjourno.com**
+The phone in your drawer still has a good screen. Put it on the desk, and it runs your Mac: music, meetings, timers, sound, and the questions your Claude Code sessions are waiting on. No cloud, no account, no subscription.
 
-| Main | A question from Claude Code |
+<br>
+
+## What it does
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/deck-main.png" alt="Main page: now playing, volume, six apps, two sessions"></td>
+    <td width="50%"><img src="docs/img/deck-question.png" alt="A question from Claude Code with two answers"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Everything within reach</b><br>The song with its cover, one large volume slider, your apps, and what is running.</td>
+    <td valign="top"><b>Answer Claude from the phone</b><br>When a session asks something, the question comes up with its answers. One tap sends it.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/deck-meeting.png" alt="Teams meeting controls: microphone, camera, hand, sharing, leave"></td>
+    <td><img src="docs/img/deck-ai.png" alt="Claude Code sessions beside the API value of today's work"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Meetings without the hunt</b><br>In a Teams call the controls appear by themselves. Before the next one, a countdown and Join.</td>
+    <td valign="top"><b>Your sessions, and what they are worth</b><br>Who works, who waits, who finished, and what the tokens would cost through the API.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/deck-sound.png" alt="Sound page: a slider for each app"></td>
+    <td><img src="docs/img/deck-day.png" alt="Day page: the next meeting, the rest of the day, a timer"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Sound, sorted</b><br>Speakers or AirPods, noise cancellation, and with the <a href="mixer/">optional mixer</a> a slider for each app.</td>
+    <td valign="top"><b>The day at a glance</b><br>The next meeting, what comes after it, and a focus timer that fills the screen.</td>
+  </tr>
+</table>
+
+<sub>Every name, song, meeting and number in these pictures is invented.</sub>
+
+<br>
+
+## A stand for your exact phone
+
+<img src="docs/img/parts.jpg" align="right" width="46%" alt="The three printed parts: body, coloured frame and side button">
+
+The [stand generator](https://redeck.yaronjourno.com/stand) runs in your browser. Pick a phone, a case thickness and a cable, turn the model around, and download the files for your printer.
+
+- **49 phones** are ready: iPhone 7 to iPhone 18 Pro, Galaxy S25 and S26. Their sizes come from Apple's and Samsung's own drawings.
+- **27 more**, such as Pixel and older Galaxy models, need a few measurements with a ruler.
+- **Another phone?** The page writes a prompt that you can give to your own Claude.
+
+Three parts, no glue and no screws. Print the small test piece first.
+
+<br clear="right">
+
+## Get started
+
+You need a Mac with macOS 14 or later, the Xcode Command Line Tools, and an iPhone on the same Wi-Fi. There is no app to download: you build it on your own Mac.
+
+```bash
+git clone https://github.com/yaronjou/redeck.git
+cd redeck/deck
+./make-app.sh
+```
+
+1. Move **Redeck.app** to Applications and open it. Keep the cloned folder, because the app loads the deck's pages from it.
+2. In the menu bar choose **Connect a Device** and scan the first code. Install the profile and trust it.
+3. Scan the second code and add the page to the Home Screen.
+
+The details, the permissions and the Claude Code hook are in [`deck/README.md`](deck/README.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+  phone["Old iPhone<br/>a page on the Home Screen"]
+  mac["Redeck<br/>menu bar app on the Mac"]
+  phone <-->|"HTTPS, on your own network"| mac
+  mac --- a["Music and sound"]
+  mac --- b["Calendar and Teams"]
+  mac --- c["Claude Code sessions"]
+  mac --- d["Apps, timer, display"]
+```
+
+- **Local only.** The app accepts private network addresses and nothing else. There is no cloud part.
+- **A code for every request**, made on your Mac. The certificate is made there too.
+- **A locked Mac keeps quiet.** The deck then gets the clock, the song and the volume. Calendar, notifications, apps and Claude stay closed.
+
+More in [SECURITY.md](SECURITY.md).
+
+## What to expect today
+
+| | |
 |---|---|
-| ![Now playing, volume, apps and sessions](docs/img/main.png) | ![A question with two answers to tap](docs/img/question.png) |
-| **In a meeting** | **Sound** |
-| ![Microphone, camera, hand, sharing and leave](docs/img/meeting.png) | ![A slider for each app](docs/img/sound.png) |
-
-*Every name, song, meeting and number in these pictures is invented.*
+| **iPhone with a Mac** | Works, in daily use. Installing on a clean Mac has not been tested yet |
+| **The stand** | Checked by software: no collisions, closed solids, wall thickness. **Not printed yet** |
+| **Windows** | A trial version in the [`platforms`](https://github.com/yaronjou/redeck/tree/platforms/platforms/windows) branch. It ran on a test machine only, without sound, Teams or a real phone |
+| **Teams, Claude, Clock and Sound** | Redeck presses the buttons of those apps, and finds them by their English names, partly Hebrew. An update can break that |
 
 ## What is in here
 
-| Folder | What it is | Licence |
+| Folder | | Licence |
 |---|---|---|
-| [`deck/`](deck/) | The Mac app and the deck's page, a fork of [OldPhoneDeck](https://github.com/GLAUCOMA82/OldPhoneDeck) | MIT |
-| [`site/`](site/) | The website with the stand generator. Static, no server, no tracking | MIT |
-| [`stand/`](stand/) | The generated files for the iPhone 12, and how the stand is designed | MIT |
-| [`mixer/`](mixer/) | How the optional per-app volume mixer connects. The mixer itself is a separate GPL-3.0 program | GPL-3.0 for the patch, see the folder |
+| [`deck/`](deck/) | The Mac app and the deck's page | MIT |
+| [`site/`](site/) | The website with the stand generator. Static, no tracking | MIT |
+| [`stand/`](stand/) | Files for the iPhone 12, and how the stand is designed | MIT |
+| [`mixer/`](mixer/) | How the optional mixer connects. The mixer is a separate program | GPL-3.0 for the patch |
 
-## Start
+## Thanks
 
-Works today: an iPhone with a Mac. Installing on a clean Mac has not been tested yet.
+Redeck started as a fork of [OldPhoneDeck](https://github.com/GLAUCOMA82/OldPhoneDeck), whose Mac app, web deck and pairing it still builds on. The full list is in [CREDITS.md](CREDITS.md).
 
-A trial version for Windows is in the [`platforms`](https://github.com/yaronjou/redeck/tree/platforms/platforms/windows) branch. It ran only on a test machine: a real phone, sound and Teams have not been tested there.
-
-There is no app to download. You clone the code and build it on your own Mac.
-
-- **The deck:** follow [`deck/README.md`](deck/README.md). You need a Mac with macOS 14 or later and an iPhone on the same Wi-Fi.
-- **The stand:** `cd site && npm install && npm run dev`, then open the address it prints. Pick a phone and download the files.
-
-## Status
-
-- **The stand has not been tested in print.** The generator checks each file: closed solids, no collision with the phone, the plug or the button, wall thickness, printer bed. A print is still the real test. Print the test ring first.
-- The Teams, Claude, Clock and Sound controls press buttons in other apps' windows. They look for the buttons by name, in English and partly in Hebrew. Updates of those apps can break them.
-- The deck works on the local network only. It refuses other addresses, and there is no cloud part.
-
-## Credits and trademarks
-
-See [CREDITS.md](CREDITS.md). This is an independent project. Apple, Samsung, Google, Microsoft, Spotify, Anthropic and other names belong to their owners and are used only to say what works with what.
+<sub>An independent project. Apple, Samsung, Google, Microsoft, Spotify, Anthropic and other names belong to their owners and are used only to say what works with what.</sub>
