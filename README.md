@@ -55,7 +55,7 @@ The phone in your drawer still has a good screen. Put it on the desk, and it run
 
 ## A stand for your exact phone
 
-<img src="docs/img/parts.jpg" align="right" width="46%" alt="The three printed parts: body, coloured frame and side button">
+<img src="docs/img/parts.png" align="right" width="46%" alt="The three printed parts: body, coloured frame and side button">
 
 The [stand generator](https://redeck.yaronjourno.com/stand) runs in your browser. Pick a phone, a case thickness and a cable, turn the model around, and download the files for your printer.
 
@@ -85,16 +85,7 @@ The details, the permissions and the Claude Code hook are in [`deck/README.md`](
 
 ## How it works
 
-```mermaid
-flowchart LR
-  phone["Old iPhone<br/>a page on the Home Screen"]
-  mac["Redeck<br/>menu bar app on the Mac"]
-  phone <-->|"HTTPS, on your own network"| mac
-  mac --- a["Music and sound"]
-  mac --- b["Calendar and Teams"]
-  mac --- c["Claude Code sessions"]
-  mac --- d["Apps, timer, display"]
-```
+<img src="docs/img/how.png" width="100%" alt="The old iPhone shows a page from its Home Screen and talks over HTTPS to Redeck, a menu bar app on the Mac. Redeck controls music and sound, calendar and Teams, Claude Code sessions, and apps, timer and display.">
 
 - **Local only.** The app accepts private network addresses and nothing else. There is no cloud part.
 - **A code for every request**, made on your Mac. The certificate is made there too.
@@ -104,7 +95,7 @@ More in [SECURITY.md](SECURITY.md).
 
 ## What to expect today
 
-| | |
+| Part | State |
 |---|---|
 | **iPhone with a Mac** | Works, in daily use. Installing on a clean Mac has not been tested yet |
 | **The stand** | Checked by software: no collisions, closed solids, wall thickness. **Not printed yet** |
@@ -113,7 +104,7 @@ More in [SECURITY.md](SECURITY.md).
 
 ## What is in here
 
-| Folder | | Licence |
+| Folder | What it is | Licence |
 |---|---|---|
 | [`deck/`](deck/) | The Mac app and the deck's page | MIT |
 | [`site/`](site/) | The website with the stand generator. Static, no tracking | MIT |
