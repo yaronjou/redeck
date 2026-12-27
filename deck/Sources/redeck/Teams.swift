@@ -83,9 +83,19 @@ final class Teams {
     func press(_ name: String) -> [String: Any] {
         queue.sync {
             look()
-            guard let button = buttons[name], let was = snapshot else { return ["ok": false, "error": "no-meeting"] }
+            // Teams swaps its meeting window (large, small, screen sharing) and an old button can still answer: look for this one again.
+            if let b = buttons[name], Self.id(b) != Self.ids[name] { searchAgain() }
+            guard var button = buttons[name], let was = snapshot else { return ["ok": false, "error": "no-meeting"] }
             if name == "share", was["share"] as? Bool != true { return ["ok": false, "error": "not-sharing"] }
-            guard AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else { return ["ok": false, "error": "failed"] }
+            var r = AXUIElementPerformAction(button, kAXPressAction as CFString)
+            if r != .success {
+                print("Teams: \(name) did not take the press (\(r.rawValue)), looking for it again")
+                searchAgain()
+                // No answer in time can also mean that the press worked and the window is closing.
+                guard let b = buttons[name] else { return name == "leave" ? ["ok": true, "teams": NSNull()] : ["ok": false, "error": "no-meeting"] }
+                button = b; r = AXUIElementPerformAction(button, kAXPressAction as CFString)
+            }
+            guard r == .success else { print("Teams: \(name) failed again (\(r.rawValue))"); return ["ok": false, "error": "failed"] }
             let end = Date().addingTimeInterval(1.5)
             repeat { usleep(60_000); look() } while Date() < end && name != "leave" && snapshot?[name] as? Bool == was[name] as? Bool
             return ["ok": true, "teams": snapshot ?? NSNull()]
@@ -93,6 +103,14 @@ final class Teams {
     }
 
     // MARK: On the queue
+
+    /// Forgets the buttons and finds them now, as the same meeting.
+    private func searchAgain() {
+        let since = started
+        buttons = [:]; windows = ""; searches = 0; nextSearch = .distantPast
+        look()
+        if !buttons.isEmpty { started = since; publish() }
+    }
 
     private func look() {
         guard AXIsProcessTrusted(), let app = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).first else { pid = 0; return leave() }
@@ -103,7 +121,7 @@ final class Teams {
             // Teams builds its page's controls only for assistive tools that ask.
             AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
         }
-        if let mic = buttons["mic"], Self.id(mic) == Self.ids["mic"] { return publish() }
+        if let mic = buttons["mic"], let out = buttons["leave"], Self.id(mic) == Self.ids["mic"], Self.id(out) == Self.ids["leave"] { return publish() }
         if let d = doorway { if Self.id(d.join) == Self.joinID { return } else { setDoorway(nil); searches = 0; nextSearch = .distantPast } }
         if !buttons.isEmpty { buttons = [:]; nextSearch = .distantPast; searches = 0 }
         // Walking Teams' windows is work for Teams too: only for a while after its windows change, and rarely otherwise.
