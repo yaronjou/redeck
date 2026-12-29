@@ -30,7 +30,10 @@ public sealed class Usage(string home, Store store)
         return JsonNode.Parse(published)!;
     }
 
-    public void Refresh()
+    /// <summary>One at a time: Snapshot may be reading in the background.</summary>
+    public void Refresh() { lock (gate) ReadNew(); }
+    private readonly object gate = new();
+    private void ReadNew()
     {
         if (!loaded)
         {
