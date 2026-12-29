@@ -99,7 +99,7 @@ More in [SECURITY.md](SECURITY.md).
 |---|---|
 | **iPhone with a Mac** | Works, in daily use. Installing on a clean Mac has not been tested yet |
 | **The stand** | Checked by software: no collisions, closed solids, wall thickness. **Not printed yet** |
-| **Windows** | A trial version in the [`platforms`](https://github.com/yaronjou/redeck/tree/platforms/platforms/windows) branch. It ran on a test machine only, without sound, Teams or a real phone |
+| **Windows** | A trial version in [`platforms/windows`](platforms/windows/). One phone can switch between a Mac and a Windows PC. Paired with a real iPhone and a home PC; the mixer, Teams and changing the sound output are not confirmed there |
 | **Teams, Claude, Clock and Sound** | Redeck presses the buttons of those apps, and finds them by their English names, partly Hebrew. An update can break that |
 
 ## What is in here
@@ -107,6 +107,7 @@ More in [SECURITY.md](SECURITY.md).
 | Folder | What it is | Licence |
 |---|---|---|
 | [`deck/`](deck/) | The Mac app and the deck's page | MIT |
+| [`platforms/`](platforms/) | The Windows app, the phone page it serves, and the protocol between them | MIT |
 | [`site/`](site/) | The website with the stand generator. Static, no tracking | MIT |
 | [`stand/`](stand/) | Files for the iPhone 12, and how the stand is designed | MIT |
 | [`mixer/`](mixer/) | How the optional mixer connects. The mixer is a separate program | GPL-3.0 for the patch |

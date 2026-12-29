@@ -1,0 +1,9 @@
+<!doctype html><title>Player</title><audio loop></audio><script>
+// A made-up song for the automatic test: 30 seconds of a quiet tone, with a title, a singer and a cover.
+const n = 8000 * 30, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt()));
+t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, n, true);
+for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + 20 * Math.sin(i / 6));
+const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2f7d6a'; g.fillRect(0, 0, 300, 300); g.fillStyle = '#ffe3ad'; g.arc(210, 120, 45, 0, 7); g.fill();
+navigator.mediaSession.metadata = new MediaMetadata({ title: 'Low Tide', artist: 'Marble Coast', artwork: [{ src: c.toDataURL(), sizes: '300x300', type: 'image/png' }] });
+const a = document.querySelector('audio'); a.src = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })); a.play().catch(e => { document.title = e.message; });
+</script>

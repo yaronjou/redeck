@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version><Product>Redeck</Product><Company>Redeck contributors</Company><Copyright>MIT licence</Copyright>
+    <InvariantGlobalization>false</InvariantGlobalization><EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <PathMap>$(MSBuildThisFileDirectory)=/redeck/</PathMap><TreatWarningsAsErrors>true</TreatWarningsAsErrors><NuGetAudit>true</NuGetAudit>
+  </PropertyGroup>
+</Project>

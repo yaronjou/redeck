@@ -6,6 +6,7 @@
     if (path === '/artwork') return DEMO.art;
     return url(path, extra);
   };
+  PD.windowsPC = null;   // no PC to connect from the website
   PD.boot(document.body);
   DEMO.ready();
 })();
