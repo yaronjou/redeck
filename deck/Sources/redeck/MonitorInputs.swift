@@ -31,7 +31,9 @@ final class MonitorInputs {
             }
             for (id, s) in self.monitors() {
                 guard let now = self.shown(s) else { add(id, quiet: true); continue }
-                if self.known[id] == nil { let c = self.describe(s); if !c.isEmpty { self.known[id] = (Self.model(c), Self.listed(c)) } }
+                // Asked once per plug, and not at all when the monitor uses its own numbers: an MSI MD342CQP gave no description,
+                // and after the question it answered nothing any more.
+                if self.known[id] == nil, !(5...8).contains(now) { let c = self.describe(s); self.known[id] = (Self.model(c), Self.listed(c)) }
                 let k = self.known[id], name = k?.name ?? ""
                 self.last[id] = (name.isEmpty ? "Monitor \(out.count + 1)" : name, now, Self.choices(now: now, listed: k?.listed ?? []))
                 add(id, quiet: false)
@@ -117,7 +119,10 @@ final class MonitorInputs {
         let own = [0x11: 5, 0x12: 6, 0x0F: 7, 0x10: 8, 0x1B: 8], names = [1: "VGA", 2: "VGA 2", 3: "DVI", 4: "DVI 2", 0x0F: "DisplayPort", 0x10: "DisplayPort 2", 0x11: "HDMI 1", 0x12: "HDMI 2", 0x1B: "USB-C"]
         let list = given.isEmpty ? [0x0F, 0x11, 0x12] : given; func name(_ n: Int) -> String { names[n] ?? "Input \(n)" }
         // Some MSI monitors list the usual numbers but use their own (7 for DisplayPort is a guess).
-        if (5...8).contains(now), !list.contains(now) { var seen = Set<Int>(); return list.compactMap { n in own[n].flatMap { seen.insert($0).inserted ? ($0, name(n)) : nil } } }
+        if (5...8).contains(now), !list.contains(now) { var seen = Set<Int>(), all = list.compactMap { n in own[n].flatMap { seen.insert($0).inserted ? ($0, name(n)) : nil } }
+            if !seen.contains(now) { all.append((now, [5: "HDMI 1", 6: "HDMI 2", 7: "DisplayPort", 8: "USB-C"][now]!)) }   // what it shows now is always there, so there is a way back
+            return all
+        }
         return (list.contains(now) || now == 0 ? list : list + [now]).map { ($0, name($0)) }
     }
 }

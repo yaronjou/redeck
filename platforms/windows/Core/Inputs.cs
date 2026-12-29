@@ -28,7 +28,12 @@ public static partial class Inputs
     public static (int Id, string Name)[] Choices(int now, int[] listed)
     {
         if (listed.Length == 0) listed = [0x0F, 0x11, 0x12];
-        if (now is >= 5 and <= 8 && !listed.Contains(now)) return [.. listed.Select(n => (Own(n), Name(n))).Where(x => x.Item1 > 0).DistinctBy(x => x.Item1)];
+        if (now is >= 5 and <= 8 && !listed.Contains(now))
+        {
+            var own = listed.Select(n => (Own(n), Name(n))).Where(x => x.Item1 > 0).DistinctBy(x => x.Item1).ToList();
+            if (!own.Exists(x => x.Item1 == now)) own.Add((now, now switch { 5 => "HDMI 1", 6 => "HDMI 2", 7 => "DisplayPort", _ => "USB-C" }));   // what it shows now is always there, so there is a way back
+            return [.. own];
+        }
         return [.. (listed.Contains(now) || now == 0 ? listed : [.. listed, now]).Select(n => (n, Name(n)))];
     }
     private static int Own(int n) => n switch { 0x11 => 5, 0x12 => 6, 0x0F => 7, 0x10 or 0x1B => 8, _ => 0 };

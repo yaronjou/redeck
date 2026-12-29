@@ -48,7 +48,7 @@ static class Checks
     {
         const string caps = "(prot(monitor)type(LCD)model(Demo 27)cmds(01 02 03)vcp(02 10 14(05 08 0B)60(0F 11 12)62 8D(01 02)DF)mccs_ver(2.2))"; static string Show((int Id, string Name)[] c) => string.Join(", ", c.Select(x => $"{x.Id} {x.Name}"));
         Is(string.Join(" ", Inputs.Listed(caps)), "15 17 18", "a monitor's inputs"); Is(Inputs.Model(caps), "Demo 27", "and its name"); Is(Inputs.Listed("vcp(60 62)").Length + Inputs.Listed("").Length + Inputs.Listed("vcp(60(").Length, 0, "a monitor that says nothing useful");
-        Is(Show(Inputs.Choices(15, [15, 17, 18])), "15 DisplayPort, 17 HDMI 1, 18 HDMI 2", "the usual numbers"); Is(Show(Inputs.Choices(5, [17, 18, 15])), "5 HDMI 1, 6 HDMI 2, 7 DisplayPort", "a monitor with its own numbers"); Is(Show(Inputs.Choices(27, [15, 17])), "15 DisplayPort, 17 HDMI 1, 27 USB-C", "the input it shows is always there");
+        Is(Show(Inputs.Choices(15, [15, 17, 18])), "15 DisplayPort, 17 HDMI 1, 18 HDMI 2", "the usual numbers"); Is(Show(Inputs.Choices(5, [17, 18, 15])), "5 HDMI 1, 6 HDMI 2, 7 DisplayPort", "a monitor with its own numbers"); Is(Show(Inputs.Choices(8, [])), "7 DisplayPort, 5 HDMI 1, 6 HDMI 2, 8 USB-C", "one with its own numbers that lists nothing: the input it shows is there"); Is(Show(Inputs.Choices(27, [15, 17])), "15 DisplayPort, 17 HDMI 1, 27 USB-C", "the input it shows is always there");
     }
 
     private static void Links()
