@@ -27,6 +27,9 @@ enum Approvals {
         return "wait"
     }
 
+    /// The hook: answered on the Mac or in a browser.
+    static func withdraw(_ id: String) { items.removeAll { $0.id == id } }
+
     static func answer(_ id: String, _ allow: Bool) -> Bool {
         drop()
         guard let i = items.firstIndex(where: { $0.id == id && $0.answer == nil }) else { return false }

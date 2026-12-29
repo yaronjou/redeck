@@ -60,13 +60,13 @@ final class Teams {
         func isOn(_ e: AXUIElement) -> Bool? { (Self.get(e, kAXValueAttribute) as? NSNumber).map { $0.intValue != 0 } }
         guard d.switches.count == 2 else { return "unknown-screen" }
         for s in d.switches where isOn(s) != false {
-            guard AXUIElementPerformAction(s, kAXPressAction as CFString) == .success else { return "not-muted" }
+            guard waitForPress(s), AXUIElementPerformAction(s, kAXPressAction as CFString) == .success else { return "not-muted" }
             let end = Date().addingTimeInterval(2)
             while Date() < end, isOn(s) != false { usleep(80_000) }
         }
         usleep(150_000)
         guard d.switches.allSatisfy({ isOn($0) == false }) else { return "not-muted" }
-        guard AXUIElementPerformAction(d.join, kAXPressAction as CFString) == .success else { return "failed" }
+        guard waitForPress(d.join), AXUIElementPerformAction(d.join, kAXPressAction as CFString) == .success else { return "failed" }
         let end = Date().addingTimeInterval(8)
         while Date() < end, buttons.isEmpty { usleep(400_000); nextSearch = .distantPast; look() }
         return "joined"
@@ -87,22 +87,36 @@ final class Teams {
             if let b = buttons[name], Self.id(b) != Self.ids[name] { searchAgain() }
             guard var button = buttons[name], let was = snapshot else { return ["ok": false, "error": "no-meeting"] }
             if name == "share", was["share"] as? Bool != true { return ["ok": false, "error": "not-sharing"] }
-            var r = AXUIElementPerformAction(button, kAXPressAction as CFString)
+            var r = waitForPress(button) ? AXUIElementPerformAction(button, kAXPressAction as CFString) : .actionUnsupported
             if r != .success {
                 print("Teams: \(name) did not take the press (\(r.rawValue)), looking for it again")
                 searchAgain()
                 // No answer in time can also mean that the press worked and the window is closing.
                 guard let b = buttons[name] else { return name == "leave" ? ["ok": true, "teams": NSNull()] : ["ok": false, "error": "no-meeting"] }
-                button = b; r = AXUIElementPerformAction(button, kAXPressAction as CFString)
+                button = b; r = waitForPress(button) ? AXUIElementPerformAction(button, kAXPressAction as CFString) : .actionUnsupported
             }
             guard r == .success else { print("Teams: \(name) failed again (\(r.rawValue))"); return ["ok": false, "error": "failed"] }
             let end = Date().addingTimeInterval(1.5)
             repeat { usleep(60_000); look() } while Date() < end && name != "leave" && snapshot?[name] as? Bool == was[name] as? Bool
+            if name == "mic" || name == "camera", let old = was[name] as? Bool, snapshot?[name] as? Bool == old {
+                print("Teams: \(name) was pressed and did not change"); return ["ok": false, "error": "failed"]
+            }
             return ["ok": true, "teams": snapshot ?? NSNull()]
         }
     }
 
     // MARK: On the queue
+
+    /// True once the button takes presses. Until then a press reports success and does nothing.
+    private func waitForPress(_ e: AXUIElement) -> Bool {
+        let end = Date().addingTimeInterval(1.2)
+        repeat {
+            var a: CFArray?
+            if AXUIElementCopyActionNames(e, &a) == .success, (a as? [String] ?? []).contains(kAXPressAction) { return true }
+            usleep(40_000)
+        } while Date() < end
+        return false
+    }
 
     /// Forgets the buttons and finds them now, as the same meeting.
     private func searchAgain() {
@@ -118,9 +132,10 @@ final class Teams {
         AXUIElementSetMessagingTimeout(root, 1)
         if pid != app.processIdentifier {
             pid = app.processIdentifier; buttons = [:]; windows = ""
-            // Teams builds its page's controls only for assistive tools that ask.
-            AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
         }
+        // Teams builds its page's controls only for assistive tools that ask. Other apps (window managers) switch this off again, and then
+        // the buttons are still listed but a press does nothing.
+        if Self.get(root, "AXEnhancedUserInterface") as? Bool != true { AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
         if let mic = buttons["mic"], let out = buttons["leave"], Self.id(mic) == Self.ids["mic"], Self.id(out) == Self.ids["leave"] { return publish() }
         if let d = doorway { if Self.id(d.join) == Self.joinID { return } else { setDoorway(nil); searches = 0; nextSearch = .distantPast } }
         if !buttons.isEmpty { buttons = [:]; nextSearch = .distantPast; searches = 0 }

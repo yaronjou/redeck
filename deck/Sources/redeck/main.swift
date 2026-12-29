@@ -327,7 +327,7 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
             SleepGuard.shared.deckIsOpen()
             clients[dev] = ["at": Date().timeIntervalSince1970 * 1000, "page": Int(p["page"] ?? "") ?? 0,
                             "w": Int(p["w"] ?? "") ?? 0, "h": Int(p["h"] ?? "") ?? 0,
-                            "skew": Double(p["skew"] ?? "") ?? 0, "zone": Int(p["zone"] ?? "") ?? 0]
+                            "skew": Double(p["skew"] ?? "") ?? 0, "shown": String((p["t"] ?? "").prefix(8)), "zone": Int(p["zone"] ?? "") ?? 0]
         }
         if p["full"] == "1" {   // widgets beyond the basics (weather, calendar, Mac controls)
             var controls = MacControls.snapshot()
@@ -377,7 +377,9 @@ let routes: (HTTPRequest, HTTPConnection) -> Void = { req, conn in
     case ("POST", "/approval"):   // from Claude Code's hook
         let seen = clients.values.compactMap { $0["at"] as? Double }.max().map { Date(timeIntervalSince1970: $0 / 1000) }
         conn.respondJSON(["id": Approvals.add(req.body, deckSeen: seen, locked: macLocked()) ?? ""])
-    case ("GET", "/approval"): conn.respondJSON(["answer": Approvals.poll(p["id"] ?? "")])
+    case ("GET", "/approval"):
+        if p["gone"] == "1" { Approvals.withdraw(p["id"] ?? ""); return conn.respondJSON(["answer": "gone"]) }
+        conn.respondJSON(["answer": Approvals.poll(p["id"] ?? "")])
     case ("POST", "/approval/answer"):   // from a deck
         guard !macLocked(), let ok = ["1": true, "0": false][p["ok"] ?? ""] else { return conn.respond(400, text: "not now") }
         conn.respondJSON(["ok": Approvals.answer(p["id"] ?? "", ok)])

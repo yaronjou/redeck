@@ -415,20 +415,27 @@
   // ---------------------------------------------------------------- clock text (no Intl on iOS 9)
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  // The Mac's wall clock. skew: how far this device's clock is off; zone: minutes between the two time zones.
+  // The Mac's wall clock. skew: how far this device's clock is off; off: the Mac's time zone, in minutes east of UTC.
   // Both are remembered, so the time stays right while the Mac is away.
-  var macTime = { skew: +store('mac-skew') || 0, zone: +store('mac-zone') || 0 };
-  PD.setMacTime = function (now, zone) {
+  var macTime = { skew: +store('mac-skew') || 0, off: store('mac-off') === null ? -new Date().getTimezoneOffset() : +store('mac-off'), zone: 0 };
+  PD.setMacTime = function (now, off) {
     if (!now) return;
-    var skew = now - Date.now(), z = zone + new Date().getTimezoneOffset();
+    var skew = now - Date.now();
     if (Math.abs(skew - macTime.skew) > 1500) { macTime.skew = skew; store('mac-skew', String(Math.round(skew))); }
-    if (z !== macTime.zone) { macTime.zone = z; store('mac-zone', String(z)); }
+    if (off !== macTime.off) { macTime.off = off; store('mac-off', String(off)); }
+    macTime.zone = off + new Date().getTimezoneOffset();   // for /clients: how far this device's zone is from the Mac's
   };
-  /** A Date whose local fields read as the Mac's time: for showing, not for calculating. */
-  PD.macDate = function (ms) { return new Date((ms === undefined ? Date.now() + macTime.skew : ms) + macTime.zone * 60000); };
+  /** A Date whose local fields (getHours, getDate…) read as the Mac's time: for showing, not for calculating. It is built from
+      the fields themselves, because a page that stays open keeps formatting in the zone the phone had when it was opened. */
+  PD.macDate = function (ms) {
+    var u = new Date((ms === undefined ? Date.now() + macTime.skew : ms) + macTime.off * 60000);
+    return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes(), u.getUTCSeconds());
+  };
+  // 12 or 24 hours, as this device writes them.
+  var H12 = (function () { var t = new Date(2020, 0, 1, 15, 5).toLocaleTimeString(); return /3[:.]05/.test(t) && !/1[3-9]|2[0-3]/.test(t.split(/[:.]/)[0]); })();
   PD.timeParts = function (d) {
-    var m = /(\d{1,2}[:.]\d{2})(?:[:.]\d{2})?\s*([^\d\s]*)/.exec(d.toLocaleTimeString()) || [];
-    return { time: m[1] || (d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2)), ampm: m[2] || '',
+    var h = d.getHours(), m = ('0' + d.getMinutes()).slice(-2);
+    return { time: (H12 ? h % 12 || 12 : ('0' + h).slice(-2)) + ':' + m, ampm: H12 ? (h < 12 ? 'AM' : 'PM') : '',
              long: DAYS[d.getDay()] + ' · ' + d.getDate() + ' ' + MONTHS[d.getMonth()],
              short: DAYS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3) };
   };
@@ -3366,7 +3373,7 @@
     if (PD.live.asking) return;   // a sleeping Mac answers nothing: don't pile up requests
     PD.live.asking = true;
     var began = Date.now();
-    var L = PD.live, extra = 'full=1' + (L.dev ? '&dev=' + L.dev + '&page=' + L.page + '&w=' + (root.innerWidth || 0) + '&h=' + (root.innerHeight || 0) + '&skew=' + Math.round(macTime.skew) + '&zone=' + macTime.zone : '');
+    var L = PD.live, extra = 'full=1' + (L.dev ? '&dev=' + L.dev + '&page=' + L.page + '&w=' + (root.innerWidth || 0) + '&h=' + (root.innerHeight || 0) + '&t=' + PD.timeParts(PD.macDate()).time + '&skew=' + Math.round(macTime.skew) + '&zone=' + macTime.zone : '');
     api.req('GET', api.url('/stats', extra), null, function (s, text) {
       L.asking = false;
       var d = {};
