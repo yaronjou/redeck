@@ -1,7 +1,7 @@
 # Belongs in .github/workflows at the top of the repository; this folder is platforms/ there.
 # Pictures go into the log as text, in small pieces: no storage is used.
 name: Windows
-on: { workflow_dispatch: {}, push: { branches: [platforms] } }
+on: { workflow_dispatch: {}, push: { branches: [main, platforms], paths: ['platforms/**', 'deck/Sources/redeck/web/**', '.github/workflows/windows.yml'] } }
 permissions: { contents: read }
 concurrency: { group: windows, cancel-in-progress: true }
 jobs:
