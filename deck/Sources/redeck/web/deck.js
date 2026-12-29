@@ -3684,10 +3684,10 @@
         '<div class="pcs-b"><span class="pcs-x">Cancel</span><span class="pcs-ok">Continue</span></div>');
       var t = q(sheet, '.pcs-t'); t.value = store('win-host') || ''; q(sheet, '.pcs-bad').textContent = bad || '';
       function ok() {
-        if (!t.value.trim() && store('win-host')) { store('win-host', ''); store('win-code', ''); shut(); offer(); return; }   // no name: no button
+        if (!t.value.trim() && store('win-host')) { store('win-host', ''); store('win-code', ''); shut(); changed(); return; }   // no name: no button
         var h = PD.winHost(t.value); if (!h) { q(sheet, '.pcs-bad').textContent = 'That is not a name or address on your Wi-Fi.'; return; }
         if (h !== store('win-host')) store('win-code', '');
-        store('win-host', h); offer(); open();
+        store('win-host', h); changed(); open();
       }
       tap(q(sheet, '.pcs-ok'), ok); t.addEventListener('keydown', function (e) { if (e.keyCode === 13) ok(); });
     }
@@ -3726,9 +3726,9 @@
     });
     // Only who has a PC gets the button. The first time it is in the gallery, under Controls.
     function offer() {
-      var set = !!store('win-host'), was = PD.other; PD.other = set ? { name: 'Windows', icon: PD.WINLOGO, run: open } : null; PD.addPC = set ? null : function () { ask(); };
-      if (!was !== !PD.other && PD.current) PD.current.render();
+      var set = !!store('win-host'); PD.other = set ? { name: 'Windows', icon: PD.WINLOGO, run: open } : null; PD.addPC = set ? null : function () { ask(); };
     }
+    function changed() { offer(); PD.current.render(); }
     offer();
   };
 
